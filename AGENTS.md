@@ -1,11 +1,25 @@
 # Mini-games
 
-**Before making any changes, identify every game the task affects and read each game's `AGENTS.md` in full.** Paths below are relative to this directory.
+Before editing, identify the affected games and read each game's `AGENTS.md` in full. Read the guide for any additional game before expanding the task. Root-only documentation changes need only this file.
 
-- For Ski Stars, read `ski-stars/AGENTS.md` before editing `ski-stars/index.html` or any other file in that game.
-- For any other game, read `<game-directory>/AGENTS.md`. If the task expands to another game, read its instructions before changing it.
-- For shared changes, read the instructions for all affected games before editing the shared files. Root-only documentation changes need only this guide.
+- [Counting Club](counting-club/AGENTS.md) covers the counting worlds, math rules, media and saved progress.
+- [Ski Stars](ski-stars/AGENTS.md) covers the trails, controls, 3D rendering and software fallback.
 
-Apply each game's instructions within its own directory. More specific instructions take precedence over this guide for files they cover. If a game has no guide, follow this file and the conventions in that game. Keep unrelated games untouched.
+Each game owns its directory. Its guide takes precedence for files there. If a guide is missing, follow this file and the game's existing conventions. Keep unrelated games untouched. Give a new game its own directory and guide.
 
-After editing, run the relevant checks from each affected game's guide. Report what passed and what remains unverified.
+## Source and offline play
+
+- Open a game's `index.html` directly to play from source. Keep that folder playable offline without a server, installation or build step.
+- Edit markup and script order in `index.html`, styles in `styles.css` and behavior in focused files under `src/`. Ordered classic scripts share the page scope and work over `file://`. Load `src/main.js` last.
+- Keep each game independent. Store its media in `assets/` and third-party code in `vendor/` with its license. Each game must run with just its own folder.
+- Keep game rules independent of the browser so tests can run them directly. Use Node's built-in test runner for checks under `tests/`.
+
+## GitHub Pages
+
+Publish the repository root directly from `main` using GitHub Pages' **Deploy from a branch** option. Keep the empty `.nojekyll` file at the root so Pages serves the files as written. Games must work without a build step or a custom deployment workflow.
+
+Each game's `index.html` is its published entry point at `/mini-games/<game>/`. Use relative paths for scripts, styles and media. Match filename case exactly and avoid leading slashes so paths also work offline. For offline sharing, copy the complete game folder.
+
+## Checks after edits
+
+Run `node --test` from the repository root for all games, or follow the affected game's guide for a focused check. When changing resource paths, test both direct offline play and a local static server under the project path. Report what passed and what remains unverified.
