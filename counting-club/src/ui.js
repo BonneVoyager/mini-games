@@ -102,11 +102,11 @@ function topbar() {
   const home = view === 'home',
     game = view === 'game';
   const left = home
-    ? clip('music', 'Music', 'music', prefs.music ? '' : 'muted')
+    ? clip('music', words.music, 'music', prefs.music ? '' : 'muted')
     : game
-      ? clip('home', 'Home', 'home') + clip('change', 'Choose again', 'grid')
-      : clip('back', 'Back', 'prev');
-  const repeat = !home && !game ? clip('repeat', 'Hear again', 'speaker') : '';
+      ? clip('home', words.home, 'home') + clip('change', words.change, 'grid')
+      : clip('back', words.back, 'prev');
+  const repeat = !home && !game ? clip('repeat', words.repeat, 'speaker') : '';
   nav.innerHTML =
     '<div>' +
     left +
@@ -114,7 +114,7 @@ function topbar() {
     (game ? '<div id="progress"></div>' : '') +
     '<div>' +
     repeat +
-    clip('settings', 'Settings', 'gear') +
+    clip('settings', words.settings, 'gear') +
     '</div>';
   hydrate(nav);
   if (game) {
@@ -142,7 +142,7 @@ function progress() {
     range(TOTAL)
       .map((j) => '<i class="' + (j < k ? 'on' : '') + '"></i>')
       .join('');
-  $('#progress').setAttribute('aria-label', k + ' of ' + TOTAL + ' complete');
+  $('#progress').setAttribute('aria-label', words.progress(k, TOTAL));
 }
 function page(next, content) {
   activity++;
@@ -161,11 +161,17 @@ function page(next, content) {
 function homeScreen() {
   page(
     'home',
-    '<div id="startScreen"><img id="logo" alt="Counting Club" data-art="logo"><button class="toy green" id="play">' +
+    '<div id="startScreen"><img id="logo" alt="' +
+      words.title +
+      '" data-art="' +
+      (prefs.lang === 'pl' ? 'logoPl' : 'logo') +
+      '"><button class="toy green" id="play">' +
       icon('play') +
-      'Play</button><button id="levels" class="toy">' +
+      words.play +
+      '</button><button id="levels" class="toy">' +
       icon('levels') +
-      'Level ' +
+      words.level +
+      ' ' +
       prefs.level +
       '</button></div>'
   );
@@ -201,16 +207,16 @@ function gallery(title, entries, select) {
     '</div></section>';
   hydrate(scene);
   scene.querySelectorAll('.world').forEach((b, i) => (b.onclick = () => select(i)));
-  announce();
+  if (!panel.open) announce();
 }
 function worldSelect() {
   page('worlds', '');
   gallery(
-    'Pick a game',
+    words.pickGame,
     [
-      ['wide0', image('food4', 'sprite berry'), worlds[0]],
-      ['field', image('animal1', 'sprite friend') + image('animal0', 'sprite pal'), worlds[1]],
-      ['bg0', image('hero0', 'sprite'), worlds[2]]
+      ['wide0', image('food4', 'sprite berry'), words.worlds[0]],
+      ['field', image('animal1', 'sprite friend') + image('animal0', 'sprite pal'), words.worlds[1]],
+      ['bg0', image('hero0', 'sprite'), words.worlds[2]]
     ],
     pick
   );
@@ -218,11 +224,11 @@ function worldSelect() {
 function pick(i) {
   world = i;
   page('pick', '');
-  audio.effect('pick');
+  if (!panel.open) audio.effect('pick');
   if (i === 2) {
     gallery(
-      'Where shall we jump?',
-      places.map((n, j) => ['bg' + j, image('hero' + j, 'sprite'), n]),
+      words.pick[2],
+      places.map((n, j) => ['bg' + j, image('hero' + j, 'sprite'), n[prefs.lang]]),
       start
     );
   } else {
@@ -234,14 +240,15 @@ function pick(i) {
       '<svg aria-hidden="true" viewBox="0 0 24 24"><rect x="1" y="1" width="22" height="22" rx="5"/>' +
       '<g fill="#398509"><circle cx="7" cy="7" r="2"/><circle cx="17" cy="7" r="2"/>' +
       '<circle cx="12" cy="12" r="2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></g></svg>' +
-      'Surprise Me!</button>'
+      words.surprise +
+      '</button>'
   );
   $('#surprise').onclick = () => start();
 }
 function pickTiles(i) {
   scene.innerHTML =
     '<section class="picker"><h1>' +
-    (i ? 'Pick a friend' : 'Pick a fruit or veggie') +
+    words.pick[i] +
     '</h1><div class="grid ' +
     (i ? 'pals' : '') +
     '">' +
@@ -251,9 +258,9 @@ function pickTiles(i) {
           '<button class="tile" data-i="' +
           k +
           '" aria-label="' +
-          name +
+          name[prefs.lang] +
           '" title="' +
-          name +
+          name[prefs.lang] +
           '">' +
           image(prefix[i] + k) +
           '</button>'
@@ -262,19 +269,85 @@ function pickTiles(i) {
     '</div></section>';
   hydrate(scene);
   scene.querySelectorAll('.tile').forEach((b, k) => (b.onclick = () => start(k)));
-  announce();
+  if (!panel.open) announce();
 }
+function languageButtons() {
+  const choices = [
+    ['en', 'English'],
+    ['pl', 'Polski']
+  ];
+  return (
+    '<div class="language" role="group" aria-label="' +
+    words.language +
+    '">' +
+    '<span>' +
+    words.language +
+    '</span>' +
+    choices
+      .map(
+        ([lang, name]) =>
+          '<button class="setting" lang="' +
+          lang +
+          '" data-lang="' +
+          lang +
+          '" aria-pressed="' +
+          (prefs.lang === lang) +
+          '">' +
+          (prefs.lang === lang ? icon('check') : '') +
+          name +
+          '</button>'
+      )
+      .join('') +
+    '</div>'
+  );
+}
+
+function changeLanguage(lang) {
+  if (lang === prefs.lang) return;
+  audio.stop();
+  prefs.lang = lang;
+  save();
+  applyLanguage();
+
+  // Refresh the current screen in place. Never draw another subject or start a new round.
+  if (view === 'home') homeScreen();
+  else if (view === 'worlds') worldSelect();
+  else if (view === 'pick') pick(world);
+  else if (view === 'done') showResults();
+  else {
+    topbar();
+    updateRoundText();
+    position();
+  }
+  options(false);
+  panel.querySelector('[data-lang="' + lang + '"]').focus({ preventScroll: true });
+  if (view === 'home') return audio.speak('play');
+
+  // The dialog's close event can arrive after a new prompt has already started.
+  const speechId = audio.speechId;
+  panel.onclose = () => {
+    panel.onclose = null;
+    if (speechId !== audio.speechId || panel.open || !prefs.voice) return;
+    if (view === 'game' && phase === 'answer' && wrong) recount();
+    else announce();
+  };
+}
+
 function options(levelsOnly) {
   audio.stop();
   cancelDrag();
   panel.innerHTML =
     '<header><h2 id="heading">' +
-    (levelsOnly ? 'Choose a level' : 'Settings') +
-    '</h2><button class="close" aria-label="Close">' +
+    (levelsOnly ? words.chooseLevel : words.settings) +
+    '</h2><button class="close" aria-label="' +
+    words.close +
+    '">' +
     icon('close') +
-    '</button></header><div class="body">' +
+    '</button></header><div class="body' +
+    (levelsOnly ? '' : ' settings') +
+    '">' +
     (levelsOnly
-      ? ['Add or take 1 · up to 5', 'Mix it up · up to 5', 'Bigger jumps · up to 10']
+      ? words.levels
           .map(
             (desc, i) =>
               '<button class="setting ' +
@@ -283,7 +356,9 @@ function options(levelsOnly) {
               (i + 1) +
               '" aria-pressed="' +
               (prefs.level === i + 1) +
-              '"><span>Level ' +
+              '"><span>' +
+              words.level +
+              ' ' +
               (i + 1) +
               (prefs.level === i + 1 ? icon('check') : '') +
               '</span><small>' +
@@ -291,10 +366,11 @@ function options(levelsOnly) {
               '</small></button>'
           )
           .join('')
-      : [
-          ['voice', 'Voice', 'speaker'],
-          ['sound', 'Sounds', 'star'],
-          ['music', 'Music', 'music']
+      : languageButtons() +
+        [
+          ['voice', words.voice, 'speaker'],
+          ['sound', words.sound, 'star'],
+          ['music', words.music, 'music']
         ]
           .map(
             ([key, title, ic]) =>
@@ -310,7 +386,8 @@ function options(levelsOnly) {
           .join('') +
         '<button class="setting" id="chooseLevel"><span>' +
         icon('levels') +
-        'Level ' +
+        words.level +
+        ' ' +
         prefs.level +
         '</span>' +
         icon('arrow') +
@@ -318,13 +395,17 @@ function options(levelsOnly) {
         (view === 'game'
           ? '<button class="setting" id="games"><span>' +
             icon('grid') +
-            'Change game</span>' +
+            words.changeGame +
+            '</span>' +
             icon('arrow') +
             '</button>'
           : '')) +
     '</div>';
   if (!panel.open) panel.showModal();
   $('.close').onclick = () => panel.close();
+  panel.querySelectorAll('[data-lang]').forEach((button) => {
+    button.onclick = () => changeLanguage(button.dataset.lang);
+  });
   panel.querySelectorAll('[data-pref]').forEach(
     (b) =>
       (b.onclick = () => {

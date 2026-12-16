@@ -4,6 +4,14 @@
   font-weight: 600;
   font-display: swap;
 }
+/* Matching supplementary accents for the Polish alphabet. */
+@font-face {
+  font-family: Fredoka;
+  src: url('assets/fonts/club-polish-semibold.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+  unicode-range: U+0104-0107, U+0118-0119, U+0141-0144, U+015A-015B, U+0179-017C;
+}
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
@@ -107,7 +115,8 @@ p {
   width: 100%;
   height: 100%;
 }
-#backdrop, .outgoing {
+#backdrop,
+.outgoing {
   object-fit: cover;
   z-index: -3;
 }
@@ -1026,35 +1035,6 @@ p {
     gap: 1.75vw;
   }
 }
-@media (max-height: 500px) {
-  dialog .body {
-    padding: 10px 16px;
-    gap: 7px;
-  }
-  dialog header {
-    padding: 6px 16px;
-  }
-  dialog .setting {
-    min-height: 43px;
-    padding: 7px 12px;
-    font-size: 18px;
-  }
-}
-@media (max-width: 370px) {
-  dialog h2 {
-    font-size: 22px;
-  }
-  dialog .setting {
-    padding: 9px 10px;
-    font-size: 17px;
-  }
-  .setting span {
-    white-space: nowrap;
-  }
-  .setting small {
-    font-size: 0.8em;
-  }
-}
 @media (max-width: 365px) and (orientation: portrait) {
   #nav #progress {
     gap: 0.15em;
@@ -1167,6 +1147,89 @@ dialog .body {
 }
 .setting.current svg {
   color: var(--mint);
+}
+.language {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  font-size: clamp(19px, 3vmin, 24px);
+}
+.language span {
+  padding: 0 0.3em;
+}
+.language .setting {
+  justify-content: center;
+  padding-inline: 5px;
+  gap: 0.3em;
+  font-size: min(1em, 21px);
+}
+.language .setting[aria-pressed='true'] {
+  background: #e3f8bf;
+  color: #155e26;
+  box-shadow: inset 0 0 0 3px #58a023;
+}
+@media (max-width: 440px) {
+  .language {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .language span {
+    display: none;
+  }
+  dialog .body {
+    padding: 14px;
+    gap: 10px;
+  }
+  dialog .body:not(.settings) .setting {
+    flex-direction: column;
+    gap: 0.4em;
+  }
+}
+@media (max-height: 500px) and (min-width: 500px) {
+  dialog .settings {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .language,
+  #games {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-height: 500px) {
+  dialog .body {
+    padding: 10px 16px;
+    gap: 7px;
+  }
+  dialog header {
+    padding: 6px 16px;
+  }
+  dialog .setting {
+    min-height: 44px;
+    padding: 7px 12px;
+    font-size: 18px;
+  }
+}
+@media (max-width: 370px) {
+  dialog h2 {
+    font-size: 22px;
+  }
+  dialog .setting {
+    padding: 9px 10px;
+    font-size: 17px;
+  }
+  .setting span {
+    white-space: nowrap;
+  }
+  .setting small {
+    font-size: 0.8em;
+  }
+}
+@media (max-aspect-ratio: 11/10) {
+  :lang(pl) .picker h1 {
+    font-size: min(7.5vw, 4.7vh);
+  }
+  :lang(pl) #action {
+    font-size: min(6.6vw, 4.7vh);
+  }
 }
 #done {
   position: absolute;

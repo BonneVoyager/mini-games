@@ -4,6 +4,7 @@ const art = {
   cover: 'assets/scenes/home-landscape.webp',
   field: 'assets/scenes/meadow.webp',
   logo: 'assets/logo.webp',
+  logoPl: 'assets/logo-pl.webp',
   mobile: 'assets/scenes/home-portrait.webp',
   tall0: 'assets/scenes/kitchen-portrait.webp',
   wide0: 'assets/scenes/kitchen-landscape.webp'
@@ -95,52 +96,53 @@ const voices = {
 
 // Keep the displayed name, picture and pronunciation together. Saved picks use array indexes.
 function registerItems(kind, items) {
-  return items.map(([name, picture, voice], i) => {
+  return items.map(([en, pl, picture, voice], i) => {
     art[kind + i] = picture;
     voices[kind + i] = voice;
-    return name;
+    return { en, pl };
   });
 }
 
 const foods = registerItems('food', [
-  ['Apple', 'assets/food/apple.webp', 'assets/audio/apple.mp3'],
-  ['Banana', 'assets/food/banana.webp', 'assets/audio/banana.mp3'],
-  ['Pear', 'assets/food/pear.webp', 'assets/audio/pear.mp3'],
-  ['Grapes', 'assets/food/grapes.webp', 'assets/audio/grapes.mp3'],
-  ['Strawberry', 'assets/food/strawberry.webp', 'assets/audio/strawberry.mp3'],
-  ['Watermelon', 'assets/food/watermelon.webp', 'assets/audio/watermelon.mp3'],
-  ['Orange', 'assets/food/orange.webp', 'assets/audio/orange.mp3'],
-  ['Pineapple', 'assets/food/pineapple.webp', 'assets/audio/pineapple.mp3'],
-  ['Kiwi', 'assets/food/kiwi.webp', 'assets/audio/kiwi.mp3'],
-  ['Cherries', 'assets/food/cherries.webp', 'assets/audio/cherries.mp3'],
-  ['Carrot', 'assets/food/carrot.webp', 'assets/audio/carrot.mp3'],
-  ['Broccoli', 'assets/food/broccoli.webp', 'assets/audio/broccoli.mp3'],
-  ['Corn', 'assets/food/corn.webp', 'assets/audio/corn.mp3'],
-  ['Pepper', 'assets/food/pepper.webp', 'assets/audio/pepper.mp3'],
-  ['Eggplant', 'assets/food/eggplant.webp', 'assets/audio/eggplant.mp3'],
-  ['Pumpkin', 'assets/food/pumpkin.webp', 'assets/audio/pumpkin.mp3'],
-  ['Cucumber', 'assets/food/cucumber.webp', 'assets/audio/cucumber.mp3'],
-  ['Radish', 'assets/food/radish.webp', 'assets/audio/radish.mp3'],
-  ['Tomato', 'assets/food/tomato.webp', 'assets/audio/tomato.mp3'],
-  ['Potato', 'assets/food/potato.webp', 'assets/audio/potato.mp3']
+  ['Apple', 'Jabłko', 'assets/food/apple.webp', 'assets/audio/apple.mp3'],
+  ['Banana', 'Banan', 'assets/food/banana.webp', 'assets/audio/banana.mp3'],
+  ['Pear', 'Gruszka', 'assets/food/pear.webp', 'assets/audio/pear.mp3'],
+  ['Grapes', 'Winogrona', 'assets/food/grapes.webp', 'assets/audio/grapes.mp3'],
+  ['Strawberry', 'Truskawka', 'assets/food/strawberry.webp', 'assets/audio/strawberry.mp3'],
+  ['Watermelon', 'Arbuz', 'assets/food/watermelon.webp', 'assets/audio/watermelon.mp3'],
+  ['Orange', 'Pomarańcza', 'assets/food/orange.webp', 'assets/audio/orange.mp3'],
+  ['Pineapple', 'Ananas', 'assets/food/pineapple.webp', 'assets/audio/pineapple.mp3'],
+  ['Kiwi', 'Kiwi', 'assets/food/kiwi.webp', 'assets/audio/kiwi.mp3'],
+  ['Cherries', 'Wiśnie', 'assets/food/cherries.webp', 'assets/audio/cherries.mp3'],
+  ['Carrot', 'Marchewka', 'assets/food/carrot.webp', 'assets/audio/carrot.mp3'],
+  ['Broccoli', 'Brokuł', 'assets/food/broccoli.webp', 'assets/audio/broccoli.mp3'],
+  ['Corn', 'Kukurydza', 'assets/food/corn.webp', 'assets/audio/corn.mp3'],
+  ['Pepper', 'Papryka', 'assets/food/pepper.webp', 'assets/audio/pepper.mp3'],
+  ['Eggplant', 'Bakłażan', 'assets/food/eggplant.webp', 'assets/audio/eggplant.mp3'],
+  ['Pumpkin', 'Dynia', 'assets/food/pumpkin.webp', 'assets/audio/pumpkin.mp3'],
+  ['Cucumber', 'Ogórek', 'assets/food/cucumber.webp', 'assets/audio/cucumber.mp3'],
+  ['Radish', 'Rzodkiewka', 'assets/food/radish.webp', 'assets/audio/radish.mp3'],
+  ['Tomato', 'Pomidor', 'assets/food/tomato.webp', 'assets/audio/tomato.mp3'],
+  ['Potato', 'Ziemniak', 'assets/food/potato.webp', 'assets/audio/potato.mp3']
 ]);
 
 const animals = registerItems('animal', [
-  ['Duck', 'assets/animals/duck.webp', 'assets/audio/duck.mp3'],
-  ['Fox', 'assets/animals/fox.webp', 'assets/audio/fox.mp3'],
-  ['Panda', 'assets/animals/panda.webp', 'assets/audio/panda.mp3'],
-  ['Elephant', 'assets/animals/elephant.webp', 'assets/audio/elephant.mp3'],
-  ['Kitten', 'assets/animals/kitten.webp', 'assets/audio/kitten.mp3'],
-  ['Hedgehog', 'assets/animals/hedgehog.webp', 'assets/audio/hedgehog.mp3'],
-  ['Penguin', 'assets/animals/penguin.webp', 'assets/audio/penguin.mp3'],
-  ['Deer', 'assets/animals/deer.webp', 'assets/audio/deer.mp3'],
-  ['Puppy', 'assets/animals/puppy.webp', 'assets/audio/puppy.mp3'],
-  ['Squirrel', 'assets/animals/squirrel.webp', 'assets/audio/squirrel.mp3']
+  ['Duck', 'Kaczka', 'assets/animals/duck.webp', 'assets/audio/duck.mp3'],
+  ['Fox', 'Lis', 'assets/animals/fox.webp', 'assets/audio/fox.mp3'],
+  ['Panda', 'Panda', 'assets/animals/panda.webp', 'assets/audio/panda.mp3'],
+  ['Elephant', 'Słoń', 'assets/animals/elephant.webp', 'assets/audio/elephant.mp3'],
+  ['Kitten', 'Kotek', 'assets/animals/kitten.webp', 'assets/audio/kitten.mp3'],
+  ['Hedgehog', 'Jeż', 'assets/animals/hedgehog.webp', 'assets/audio/hedgehog.mp3'],
+  ['Penguin', 'Pingwin', 'assets/animals/penguin.webp', 'assets/audio/penguin.mp3'],
+  ['Deer', 'Jelonek', 'assets/animals/deer.webp', 'assets/audio/deer.mp3'],
+  ['Puppy', 'Szczeniak', 'assets/animals/puppy.webp', 'assets/audio/puppy.mp3'],
+  ['Squirrel', 'Wiewiórka', 'assets/animals/squirrel.webp', 'assets/audio/squirrel.mp3']
 ]);
 
 const places = [
   [
     'Clouds',
+    'Chmury',
     'assets/scenes/clouds.webp',
     'assets/jumps/unicorn.webp',
     'assets/jumps/cloud.webp',
@@ -148,6 +150,7 @@ const places = [
   ],
   [
     'Pond',
+    'Staw',
     'assets/scenes/pond.webp',
     'assets/jumps/frog.webp',
     'assets/jumps/lily-pad.webp',
@@ -155,23 +158,29 @@ const places = [
   ],
   [
     'Ocean',
+    'Ocean',
     'assets/scenes/ocean.webp',
     'assets/jumps/dolphin.webp',
     'assets/jumps/shell.webp',
     'assets/audio/ocean.mp3'
   ]
-].map(([name, scene, hero, pad, voice], i) => {
+].map(([en, pl, scene, hero, pad, voice], i) => {
   art['bg' + i] = scene;
   art['hero' + i] = hero;
   art['pad' + i] = pad;
   voices['place' + i] = voice;
-  return name;
+  return { en, pl };
 });
 
-const worlds = ['Bunny’s Kitchen', 'Animal Adventures', 'Magic Jumps'];
 const labelSets = [foods, animals, places];
 const prefix = ['food', 'animal', 'place'];
 
 function asset(name) {
   return new URL(art[name], document.baseURI).href;
+}
+
+// Both voice packs use the same filenames. The original English files stay in place.
+function voicePath(cue, lang) {
+  const path = voices[cue];
+  return lang === 'pl' ? path.replace('assets/audio/', 'assets/audio/pl/') : path;
 }

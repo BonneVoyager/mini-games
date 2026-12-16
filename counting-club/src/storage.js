@@ -1,11 +1,12 @@
 'use strict';
 
 const storageKey = 'counting-club-1';
-const prefs = { music: true, sound: true, voice: true, level: 1, played: {}, bags: [] };
+const prefs = { lang: 'en', music: true, sound: true, voice: true, level: 1, played: {}, bags: [] };
 try {
   const p = JSON.parse(localStorage.getItem(storageKey));
   if (p && [1, 2, 3].includes(p.level)) {
     for (const name of ['music', 'sound', 'voice']) if (typeof p[name] === 'boolean') prefs[name] = p[name];
+    if (p.lang === 'pl') prefs.lang = 'pl';
     prefs.level = p.level;
     labelSets.forEach((labels, i) => {
       const bag = p.bags?.[i];

@@ -1,10 +1,7 @@
 'use strict';
 
 const kitchen = {
-  actions: [
-    { verb: 'Add', hint: 'Tap to add food', cue: 'add' },
-    { verb: 'Take away', hint: 'Tap the food', cue: 'take' }
-  ],
+  actions: [{ cue: 'add' }, { cue: 'take' }],
   duration: 405,
   enter: 'drop',
   exit: 'munch',

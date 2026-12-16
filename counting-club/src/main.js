@@ -39,4 +39,5 @@ function resize() {
 window.addEventListener('resize', resize);
 portrait.addEventListener('change', resize);
 
+applyLanguage();
 homeScreen();

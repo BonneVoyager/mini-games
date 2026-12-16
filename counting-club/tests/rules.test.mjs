@@ -70,6 +70,8 @@ test('progress, preferences and shuffle bags survive a reload under the original
   const data = new Map();
   const storage = { getItem: (key) => data.get(key), setItem: (key, value) => data.set(key, value) };
   const { prefs, save } = load(storage);
+  assert.equal(prefs.lang, 'en');
+  prefs.lang = 'pl';
   prefs.level = 3;
   prefs.voice = false;
   prefs.played['0-1'] = { deck: makeDeck(1), round: 7 };
@@ -78,6 +80,15 @@ test('progress, preferences and shuffle bags survive a reload under the original
   save();
   assert.ok(data.has('counting-club-1'));
   assert.deepEqual(structuredClone(load(storage).prefs), structuredClone(prefs));
+});
+
+test('older saves and unknown languages keep their progress and use English', () => {
+  const played = { '1-2': { deck: makeDeck(2), round: 5 } };
+  for (const lang of [undefined, 'unknown']) {
+    const { prefs } = load({ getItem: () => JSON.stringify({ level: 2, lang, played }) });
+    assert.equal(prefs.lang, 'en');
+    assert.deepEqual(structuredClone(prefs.played), structuredClone(played));
+  }
 });
 
 test('invalid progress is skipped and blocked storage does not prevent play', () => {

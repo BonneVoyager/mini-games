@@ -45,15 +45,15 @@ const audio = (() => {
     });
   }
 
-  function compile(id) {
-    if (!cache.has(id)) {
-      const buffer = fetch(voices[id])
+  function compile(url) {
+    if (!cache.has(url)) {
+      const buffer = fetch(url)
         .then((response) => response.arrayBuffer())
         .then((bytes) => ac.decodeAudioData(bytes))
         .catch(() => null);
-      cache.set(id, buffer);
+      cache.set(url, buffer);
     }
-    return cache.get(id);
+    return cache.get(url);
   }
 
   function hush(value) {
@@ -88,11 +88,12 @@ const audio = (() => {
         continue;
       }
       if (!voices[cue]) continue;
+      const url = voicePath(cue, prefs.lang);
       if (location.protocol === 'file:') {
-        await playLocal(voices[cue]);
+        await playLocal(url);
         continue;
       }
-      const buffer = await compile(cue);
+      const buffer = await compile(url);
       if (ticket !== serial) return;
       if (!buffer) continue;
       await new Promise((resolve) => {
@@ -265,6 +266,9 @@ const audio = (() => {
     effect,
     stop,
     speak,
+    get speechId() {
+      return serial;
+    },
     ready: () => !!ac,
     preview() {
       once = true;

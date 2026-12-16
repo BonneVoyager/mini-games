@@ -1,10 +1,7 @@
 'use strict';
 
 const animalWorld = {
-  actions: [
-    { verb: 'Bring over', hint: 'Tap to bring a friend', cue: 'join' },
-    { verb: 'Send home', hint: 'Tap a friend', cue: 'leave' }
-  ],
+  actions: [{ cue: 'join' }, { cue: 'leave' }],
   duration: 490,
   enter: 'join',
   exit: 'leave',

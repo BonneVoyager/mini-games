@@ -29,13 +29,8 @@ function positionPieces(stage, w, h) {
     const x = w / 2 + ((j % 5) - (per - 1) / 2) * step;
     const y = h / 2 + (many ? (row - 0.5) * size * 0.98 : 0);
     place(el, x, y, size, size);
-    el.setAttribute(
-      'aria-label',
-      (phase === 'move' ? (subtract() ? 'Take away ' : 'Add another ') : 'Count ') +
-        labelSets[world][choice].toLowerCase() +
-        ' ' +
-        (j + 1)
-    );
+    const action = phase === 'move' ? (subtract() ? 'take' : 'add') : 'count';
+    el.setAttribute('aria-label', words.piece(labelSets[world][choice][prefs.lang], j + 1, action));
     el.disabled = phase === 'win';
   });
 }

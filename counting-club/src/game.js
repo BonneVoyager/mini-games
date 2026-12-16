@@ -75,7 +75,7 @@ function runRound(intro = false, newSubject = false) {
   page(
     'game',
     '<div class="paper" id="equation">' +
-      clip('listen', 'Hear the question', 'speaker') +
+      clip('listen', words.listen, 'speaker') +
       '<span>' +
       task.a +
       '</span><span class="operator">' +
@@ -117,11 +117,27 @@ function position() {
   else positionPieces(stage, w, h);
 }
 
+// Keep the pieces, answer buttons and retry state intact when switching languages.
+function updateRoundText() {
+  const listen = $('#listen');
+  listen.title = words.listen;
+  listen.setAttribute('aria-label', words.listen);
+  const caption = $('#caption');
+  if (phase === 'move') {
+    const { verb, hint } = words.actions[actionForTask().cue];
+    caption.textContent = hint;
+    $('#actionLabel').textContent = verb + ' ' + (task.step - moves + Number(locked));
+  } else if (phase === 'answer') {
+    const retry = world === 2 ? words.retryJump : words.retry;
+    caption.textContent = wrong ? retry : words.questions[query()];
+  } else if (phase === 'win') {
+    caption.textContent = words.praise[world];
+    $('#nextLabel').textContent = round + 1 === TOTAL ? words.finish : words.next;
+  }
+}
+
 function showAction() {
-  const remain = task.step - moves,
-    sub = subtract();
-  const { verb, hint } = actionForTask();
-  $('#caption').textContent = hint;
+  const sub = subtract();
   $('#pieces').dataset.act = sub && world !== 2 ? 'remove' : 'move';
   const pips =
     task.step > 1
@@ -134,11 +150,10 @@ function showAction() {
   $('#rail').innerHTML =
     '<button id="action" class="toy">' +
     icon(world === 2 ? (sub ? 'prev' : 'arrow') : sub ? 'minus' : 'plus') +
-    verb +
-    ' ' +
-    remain +
+    '<span id="actionLabel"></span>' +
     pips +
     '</button>';
+  updateRoundText();
   const action = $('#action');
   action.onclick = () => move();
   if (world === 0 && !sub) {
@@ -178,8 +193,7 @@ function ask() {
   phase = 'answer';
   $('#pieces').dataset.act = 'count';
   position();
-  $('#caption').textContent =
-    world === 2 ? 'Where did you land?' : subtract() ? 'How many are left?' : 'How many now?';
+  updateRoundText();
   $('#rail').innerHTML =
     '<div class="answers">' +
     task.options.map((n) => '<button class="answer toy" data-n="' + n + '">' + n + '</button>').join('') +
@@ -227,7 +241,7 @@ function answer(b) {
     wrong++;
     b.disabled = true;
     audio.effect('try');
-    $('#caption').textContent = world === 2 ? 'Look where you landed' : 'Let’s count together';
+    updateRoundText();
     recount();
     return;
   }
@@ -238,12 +252,9 @@ function answer(b) {
   progress();
   $('#result').textContent = n;
   $('#result').className = 'solved';
-  $('#caption').textContent = ['Yummy!', 'Nice counting!', 'Great jump!'][world];
   $('#rail').innerHTML =
-    '<button id="next" class="toy green">' +
-    (round + 1 === TOTAL ? 'Finish' : 'Next') +
-    icon('arrow') +
-    '</button>';
+    '<button id="next" class="toy green">' + '<span id="nextLabel"></span>' + icon('arrow') + '</button>';
+  updateRoundText();
   $('#next').onclick = next;
   prefs.played[saveKey()] = round + 1 === TOTAL ? null : { round: round + 1, deck };
   save();
@@ -265,19 +276,26 @@ function next() {
   runRound(false, newSubject);
 }
 function finish() {
-  page(
-    'done',
-    '<div id="done"><h1 class="headline">Counting star!</h1>' +
-      image(itemArt()) +
-      '<footer><button class="toy" id="more">' +
-      icon('grid') +
-      'Games</button><button class="toy green" id="again">' +
-      icon('play') +
-      'Play again</button></footer></div>'
-  );
-  $('#again').onclick = () => start();
-  $('#more').onclick = worldSelect;
+  showResults();
   audio.effect('finish');
   audio.speak('done', 400, 'again');
   sparkle($('#done img'));
+}
+function showResults() {
+  page(
+    'done',
+    '<div id="done"><h1 class="headline">' +
+      words.done +
+      '</h1>' +
+      image(itemArt()) +
+      '<footer><button class="toy" id="more">' +
+      icon('grid') +
+      words.games +
+      '</button><button class="toy green" id="again">' +
+      icon('play') +
+      words.again +
+      '</button></footer></div>'
+  );
+  $('#again').onclick = () => start();
+  $('#more').onclick = worldSelect;
 }

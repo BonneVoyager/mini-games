@@ -1,10 +1,7 @@
 'use strict';
 
 const jumps = {
-  actions: [
-    { verb: 'Jump forward', hint: 'Tap to jump', cue: 'jump', prompt: 'forward' },
-    { verb: 'Jump back', hint: 'Tap to jump', cue: 'back' }
-  ],
+  actions: [{ cue: 'jump', prompt: 'forward' }, { cue: 'back' }],
   duration: 510
 };
 
@@ -13,9 +10,7 @@ function makeJumpPads(stage) {
     range(task.max + 1)
       .map(
         (j) =>
-          '<button class="pad" aria-label="Jump to ' +
-          j +
-          '" data-n="' +
+          '<button class="pad" data-n="' +
           j +
           '">' +
           image('pad' + choice) +
@@ -48,6 +43,7 @@ function positionPads(stage, w, h, n) {
     y = h * 0.63;
   const target = n + task.sign;
   stage.querySelectorAll('.pad').forEach((el, j) => {
+    el.setAttribute('aria-label', words.jumpTo + ' ' + j);
     el.hidden = j < start || j >= start + span;
     el.classList.toggle('live', j === target && phase === 'move');
     el.disabled = phase !== 'move' || j !== target;
