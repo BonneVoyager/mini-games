@@ -7,7 +7,7 @@ Before editing, identify the affected games and read each game's `AGENTS.md` in 
 
 Each game owns its directory. Its guide takes precedence for files there. If a guide is missing, follow this file and the game's existing conventions. Keep unrelated games untouched. Give a new game its own directory and guide.
 
-## Source and offline play
+## Game folders and offline play
 
 - Open a game's `index.html` directly to play from source. Keep that folder playable offline without a server, installation or build step.
 - Edit markup and script order in `index.html`, styles in `styles.css` and behavior in focused files under `src/`. Ordered classic scripts share the page scope and work over `file://`. Load `src/main.js` last.
@@ -17,6 +17,8 @@ Each game owns its directory. Its guide takes precedence for files there. If a g
 ## GitHub Pages
 
 Publish the repository root directly from `main` using GitHub Pages' **Deploy from a branch** option. Keep the empty `.nojekyll` file at the root so Pages serves the files as written. Games must work without a build step or a custom deployment workflow.
+
+Keep the root game picker in a single `index.html` with inline CSS, images, fonts and their licenses. This convention applies only to the picker. When adding a game, embed its cover as a data URL and link the whole picture and name to `<game>/index.html`. Use the explicit filename so the link also opens offline.
 
 Each game's `index.html` is its published entry point at `/mini-games/<game>/`. Use relative paths for scripts, styles and media. Match filename case exactly and avoid leading slashes so paths also work offline. For offline sharing, copy the complete game folder.
 
