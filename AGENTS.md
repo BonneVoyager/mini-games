@@ -4,6 +4,7 @@ Before editing, identify the affected games and read each game's `AGENTS.md` in 
 
 - [Counting Club](counting-club/AGENTS.md) covers the counting worlds, math rules, media and saved progress.
 - [Ski Stars](ski-stars/AGENTS.md) covers the trails, controls, 3D rendering and software fallback.
+- [Sylabki](sylabki/AGENTS.md) covers the Polish vowel lessons, activities, speech and saved stars.
 
 Each game owns its directory. Its guide takes precedence for files there. If a guide is missing, follow this file and the game's existing conventions. Keep unrelated games untouched. Give a new game its own directory and guide.
 
