@@ -5,6 +5,7 @@ let mouseStart = null,
   last = 0;
 function panels(to) {
   mode = to;
+  sound.menu(to === 'menu' && !document.hidden);
   for (const [id, show] of Object.entries({
     main: to === 'menu',
     picker: to === 'levels',
@@ -120,6 +121,7 @@ addEventListener('pointerdown', (e) => {
   mouseStart = { x: e.clientX, y: e.clientY, id: e.pointerId };
 });
 addEventListener('pointerup', (e) => {
+  if (mode === 'menu' && !e.target.closest?.('button')) sound.init();
   if (mode !== 'run' || !mouseStart || e.pointerId !== mouseStart.id) return;
   let dx = e.clientX - mouseStart.x,
     dy = e.clientY - mouseStart.y;
@@ -165,5 +167,6 @@ addEventListener('keyup', (e) => {
 addEventListener('blur', pause);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause();
+  if (mode === 'menu') sound.menu(!document.hidden);
 });
 addEventListener('contextmenu', (e) => e.preventDefault());

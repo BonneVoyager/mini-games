@@ -25,7 +25,7 @@ All game scripts below live in `src/`.
 - **Scoring.** `Run.collect()` checks proximity and lift and counts each star once. `game.js` connects the simulation to the scene and controls the hints. Its `points()` hides the star and shadow. `effects.js` animates the pickup toward the center of `#scoreStar`. Keep the icon and `#score` in one centered, non-wrapping row inside `#count`.
 - **Rendering.** `geometry.js` provides shapes for `skier.js` and `scenery.js`. In `course.js`, `prepare()` builds the trail and `worldPose()` positions the camera. `renderer.js` handles lighting, WebGL and the `softDraw()` software fallback.
 - **Menus and input.** `ui.js` owns screen transitions, touch and keyboard controls. `menu.js` draws the cover and level previews. When adding a level, check the picker, number keys, previews, lighting, `backdrop.js`, music and finish flow.
-- **Sound.** `audio.js` generates music and effects locally. `glide()` makes the snow swish stronger on turns and quiet in the air.
+- **Sound.** `audio.js` generates music and effects locally. `menu()` fades the Snowfall theme in and out on the title screen. `roll()` controls trail music. Both follow the music button. `glide()` makes the snow swish stronger on turns and quiet in the air.
 
 ## Checks after edits
 
@@ -34,7 +34,7 @@ Run `node --test tests/*.test.mjs` from this directory. Run the browser checks r
 1. Open the local HTML offline. Try Play, each level card, pause, replay and Next. The final trail loops to Level 1. Replay starts at zero.
 2. Check both steering and jumping with touch and keyboard. Try consecutive jumps on Moonlit Pass and a run without input.
 3. Check portrait and landscape layouts at scores 9, 10 and 22. The number previously slipped below the badge. Make sure both digits stay beside the icon and clear of the progress bar.
-4. Toggle music and sound separately. Listen for a soft landing and the return of the ski swish.
+4. Toggle music and sound separately. If autoplay is blocked, tap the snowy background or music button to start the theme. Check that it fades on Play and Levels and returns on Home. Listen for a soft landing and the return of the ski swish.
 
 | Trail | Total stars | Raised stars |
 | --- | ---: | ---: |

@@ -3,6 +3,11 @@
 // Sound is generated locally. A short lookahead keeps the music in time between frames.
 const sound = (() => {
   let ac, master, fxBus, musicBus, noise, edge, slush, grain, low, windFilter, gritFilter;
+  let menuBus,
+    musicBox,
+    menuOpen = false,
+    menuBeat = 0,
+    menuDue = 0;
   let beat = 0,
     due = 0,
     enabled = true,
@@ -32,7 +37,7 @@ const sound = (() => {
   }
   function init() {
     if (ac) {
-      if (ac.state === 'suspended') ac.resume().catch(() => {});
+      if (ac.state === 'suspended' || ac.state === 'interrupted') ac.resume().catch(() => {});
       return;
     }
     try {
@@ -40,6 +45,14 @@ const sound = (() => {
       master = gain(ac.destination, 0.83);
       fxBus = gain(master, enabled ? 1 : 0);
       musicBus = gain(master, songs ? 1 : 0);
+      // Route the echo through the same fader so it leaves with the menu.
+      menuBus = gain(master, 0);
+      musicBox = gain(menuBus);
+      const echo = ac.createDelay();
+      echo.delayTime.value = 0.42;
+      musicBox.connect(echo);
+      echo.connect(filtered(gain(menuBus, 0.22), 'lowpass', 2400, 0.6));
+      ac.onstatechange = musicButton;
       noise = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate);
       let values = noise.getChannelData(0),
         prng = seeded(8351),
@@ -106,6 +119,95 @@ const sound = (() => {
     gritFilter.frequency.setTargetAtTime(4210 + carve * 882 + 433 * sin(4 * t), t, 0.077);
   }
   const freq = (m) => 440 * pow(2, (m - 69) / 12);
+
+  // Snowfall. Each bar has six eighth notes, with a little lift on beat four.
+  // Chord voicings run from the bass up to the last note of the broken chord.
+  const winterChords = {
+    G: [43, 55, 59, 62],
+    D: [42, 54, 57, 62],
+    Em: [40, 55, 59, 64],
+    C: [48, 55, 60, 64],
+    Am: [45, 57, 60, 64],
+    Bm: [47, 54, 59, 62],
+    D7: [38, 54, 57, 60],
+    G6: [47, 55, 62, 64]
+  };
+  const winterBars = [
+    ['G', 71, 0, 74, 79, 0, 0],
+    ['D', 78, 0, 76, 74, 0, 0],
+    ['Em', 71, 0, 74, 76, 0, 79],
+    ['C', 74, 0, 0, 72, 0, 0],
+    ['G6', 71, 0, 0, 67, 0, 71],
+    ['Am', 72, 0, 76, 81, 0, 0],
+    ['D', 79, 0, 78, 76, 0, 78],
+    ['D7', 74, 0, 0, 0, 0, 69],
+    ['G', 71, 0, 74, 79, 0, 83],
+    ['D', 81, 0, 79, 78, 0, 0],
+    ['Em', 79, 0, 76, 71, 0, 74],
+    ['C', 76, 0, 0, 0, 0, 72],
+    ['Am', 69, 0, 72, 76, 0, 0],
+    ['D7', 74, 0, 72, 69, 0, 66],
+    ['G', 67, 0, 0, 0, 0, 0],
+    ['G', 0, 0, 0, 0, 0, 74],
+    ['C', 76, 0, 0, 79, 0, 76],
+    ['Bm', 74, 0, 0, 71, 0, 0],
+    ['Am', 72, 0, 71, 69, 0, 67],
+    ['G6', 71, 0, 0, 0, 0, 74],
+    ['C', 76, 0, 79, 84, 0, 0],
+    ['Bm', 83, 0, 81, 79, 0, 78],
+    ['Am', 76, 0, 0, 72, 0, 0],
+    ['D7', 74, 0, 0, 69, 0, 0],
+    ['G', 71, 0, 74, 79, 0, 0],
+    ['D', 78, 0, 76, 74, 0, 0],
+    ['Em', 71, 0, 74, 76, 0, 79],
+    ['C', 81, 0, 0, 79, 0, 76],
+    ['Am', 72, 0, 0, 69, 0, 72],
+    ['D7', 74, 0, 76, 78, 0, 74],
+    ['G', 79, 0, 0, 0, 0, 0],
+    ['D', 0, 0, 0, 0, 0, 69]
+  ];
+  function snowNote(step, t) {
+    const bar = Math.floor(step / 6) % winterBars.length;
+    const pos = step % 6;
+    const line = winterBars[bar];
+    const chord = winterChords[line[0]];
+    const note = line[pos + 1];
+    if (note) {
+      const volume = pos % 3 === 0 ? 0.047 : 0.033;
+      bell(musicBox, freq(note), t, volume, 2.55);
+      wave(musicBox, freq(note - 12), t, volume * 0.49, 1.58, 'triangle', 0, 0.032);
+    }
+    if (pos === 0) {
+      wave(menuBus, freq(chord[0]), t, 0.062, 2.65, 'triangle', 0, 0.036);
+      for (const pitch of chord.slice(1)) {
+        wave(menuBus, freq(pitch), t, 0.013, 3.7, 'sine', 0, 0.31);
+        wave(menuBus, freq(pitch) * 1.005, t, 0.009, 3.9, 'sine', 0, 0.45);
+      }
+    } else {
+      const pitch = chord[pos > 3 ? 6 - pos : pos];
+      wave(menuBus, freq(pitch), t, pos === 3 ? 0.036 : 0.022, 1.1, 'triangle');
+    }
+    // A few tiny chimes answer the tune at the end of each phrase.
+    if (bar % 4 === 3 && pos >= 3 && !note) {
+      bell(musicBox, freq(chord[pos - 2] + 24), t + 0.06, 0.012, 2);
+    }
+    if (bar >= 4 && bar < 30 && (pos === 2 || pos === 5)) {
+      const accent = pos === 5 ? 1 : 0.6;
+      brush(menuBus, 7300, 0.009 * accent, 0.23, t);
+      for (const hz of [3480, 4660, 5910]) wave(menuBus, hz, t, 0.0012 * accent, 0.23);
+    }
+  }
+  function musicButton() {
+    const on = songs && (!menuOpen || ac?.state === 'running');
+    $('music').classList.toggle('off', !on);
+    $('music').setAttribute('aria-pressed', String(on));
+  }
+  function menu(open) {
+    menuOpen = open;
+    if (open && songs) init();
+    musicButton();
+    if (ac) menuBus.gain.setTargetAtTime(open && songs ? 1 : 0, ac.currentTime, 0.027);
+  }
   const patterns = [
     [76, 0, 79, 0, 81, 79, 76, 0],
     [74, 0, 71, 0, 74, 0, 0, 0],
@@ -143,8 +245,17 @@ const sound = (() => {
     [48, 55, 60, 64]
   ];
   function tick() {
-    if (!ac || !rolling || !songs || ac.state !== 'running') return;
+    if (!ac || !songs || ac.state !== 'running') return;
     let t = ac.currentTime;
+    if (menuOpen) {
+      if (menuDue < t) menuDue = t + 0.026;
+      while (menuDue < t + 0.25) {
+        snowNote(menuBeat++, menuDue);
+        menuDue += 0.28;
+      }
+      return;
+    }
+    if (!rolling) return;
     if (due < t) due = t + 0.026;
     while (due < t + 0.19) {
       const b = beat % 8,
@@ -182,10 +293,17 @@ const sound = (() => {
   }
   return {
     init,
+    menu,
     tick,
     roll,
     glide,
     toggle(song) {
+      // When autoplay is blocked, the first tap on the note starts the tune.
+      if (song && menuOpen) {
+        songs = !songs || ac?.state !== 'running';
+        menu(true);
+        return;
+      }
       init();
       if (song) songs = !songs;
       else enabled = !enabled;
