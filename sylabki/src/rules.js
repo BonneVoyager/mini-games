@@ -2,6 +2,66 @@
 
 const vowels = ['A', 'U', 'I', 'O', 'E', 'Y'];
 
+// The parent panel, exercises and save reader share the same vocabulary.
+function groupsOfSyllables(consonants, closed) {
+  return [...consonants].map((c) =>
+    [...'AOUEIY'].filter((v) => closed || c + v !== 'LY').map((v) => (closed ? v + c : c + v))
+  );
+}
+
+function groupedStage(name, slug, groups) {
+  return {
+    name,
+    slug,
+    groups,
+    levels: groups.map((group) => group[0]),
+    topics: groups.map((group) => group.join(' · '))
+  };
+}
+
+const stages = {
+  1: { name: 'Samogłoski', slug: 'vowels', levels: vowels },
+  2: { name: 'Sekwencje', slug: 'sequences', levels: ['AA', 'AU', 'AOU'] },
+  3: groupedStage('Odgłosy', 'sounds', [
+    ['MU', 'BE'],
+    ['HAU', 'MIAU'],
+    ['KO', 'PI'],
+    ['KU', 'ME']
+  ]),
+  4: groupedStage('Sylaby otwarte', 'open', groupsOfSyllables('PMBLFWTD', false)),
+  5: groupedStage('Wyrazy', 'words', [
+    ['MAMA', 'TATA'],
+    ['LAMA', 'PUMA'],
+    ['LUPA', 'MAPA'],
+    ['LODY', 'BUTY'],
+    ['WODA', 'FALA'],
+    ['BUDA', 'BUDOWA']
+  ]),
+  6: groupedStage('Sylaby zamknięte', 'closed', [
+    ['A MA', 'O MO'],
+    ...groupsOfSyllables('MPLT', true),
+    ['DOM', 'UL'],
+    ['BUT', 'DYM']
+  ]),
+  7: {
+    name: 'Zdania',
+    slug: 'sentences',
+    levels: ['TO', 'MA', 'KTO'],
+    topics: ['To mama.', 'Mama ma lody.', 'Kto ma lody?'],
+    groups: [
+      ['MAMA', 'TATA', 'LAMA', 'PUMA', 'DOM', 'BUT', 'UL', 'DYM'].map((word) => 'TO ' + word + '.'),
+      ['MAMA MA LODY.', 'TATA MA BUTY.', 'TATA MA LODY.', 'MAMA MA BUTY.'],
+      [
+        'MAMA MA LODY. TATA MA BUTY.',
+        'TATA MA LODY. MAMA MA BUTY.',
+        'MAMA MA DOM. TATA MA UL.',
+        'TATA MA DOM. MAMA MA UL.'
+      ]
+    ]
+  }
+};
+const stageCount = Object.keys(stages).length;
+
 function shuffle(items) {
   const copy = items.slice();
   for (let i = copy.length - 1; i > 0; i--) {
@@ -11,33 +71,18 @@ function shuffle(items) {
   return copy;
 }
 
-// A walk always models a vowel in two different situations before asking questions.
-function makeWalk(level, stats) {
-  const known = vowels.slice(0, level);
-  const focus = known.at(-1);
-  const stories = stats[focus].stars ? shuffle([1, 2]) : [1, 2];
-  const steps = stories.map((story) => ({ kind: 'echo', target: focus, story }));
-  if (level === 1) {
-    // One sign lets the child learn the gesture. It isn't a recognition test.
-    steps.push({ kind: 'point', target: focus, choices: [focus] }, { kind: 'read', target: focus });
-  } else {
-    // Sample two old sounds, favouring one that recently needed a second try.
-    const older = shuffle(known.slice(0, -1)).sort((a, b) => stats[b].help - stats[a].help);
-    const review = older.slice(0, 2);
-    const targets = shuffle([focus, focus, ...review]);
-    let focusPosition;
-    for (const target of targets) {
-      const others = shuffle(known.filter((v) => v !== target)).slice(0, 2);
-      const choices = shuffle([target, ...others]);
-      if (target === focus) {
-        if (choices.indexOf(target) === focusPosition) choices.push(choices.shift());
-        focusPosition = choices.indexOf(target);
-      }
-      steps.push({ kind: 'point', target, choices });
-    }
-    for (const target of shuffle([focus, review[0]])) steps.push({ kind: 'read', target });
-  }
+function makeWalk(level, stats, stage = 1) {
+  const steps = stages[stage].steps(level, stats);
   return { steps, index: 0, missed: [], answered: false };
+}
+
+function activeStage(progress) {
+  return progress.stages[progress.stage];
+}
+
+function levelStats(progress, level = activeStage(progress).level) {
+  const key = stages[progress.stage].levels[level - 1];
+  return activeStage(progress).stats[key];
 }
 
 function currentStep(walk) {
@@ -45,7 +90,7 @@ function currentStep(walk) {
 }
 
 function respond(progress, letter) {
-  const walk = progress.walk;
+  const walk = activeStage(progress).walk;
   const step = currentStep(walk);
   if (walk.answered || step.kind === 'echo' || walk.missed.includes(letter)) return;
   if (step.kind === 'point' && !step.choices.includes(letter)) return;
@@ -58,7 +103,7 @@ function respond(progress, letter) {
   walk.answered = true;
   if (step.kind === 'read') return 'reveal';
   if (step.choices.length === 1) return 'repeat';
-  const score = progress.stats[letter];
+  const score = progress.stage === 1 ? activeStage(progress).stats[letter] : levelStats(progress);
   score.tries++;
   if (walk.missed.length) score.help = 2;
   else {
@@ -69,29 +114,99 @@ function respond(progress, letter) {
 }
 
 function advance(progress) {
-  const walk = progress.walk;
+  const walk = activeStage(progress).walk;
   if (!walk || (!walk.answered && currentStep(walk).kind !== 'echo')) return false;
   walk.index++;
   walk.answered = false;
   walk.missed = [];
   if (walk.index === walk.steps.length) {
-    progress.stats[vowels[progress.level - 1]].stars++;
-    progress.walk = null;
+    levelStats(progress).stars++;
+    activeStage(progress).walk = null;
   }
   return true;
 }
 
-function canUnlock(progress) {
-  return progress.open < vowels.length && progress.stats[vowels[progress.open - 1]].stars > 0;
+// An adult can confirm only the next level on the path.
+function nextLesson(progress, stage) {
+  const state = progress.stages[stage];
+  const levels = stages[stage].levels;
+  if (!state.open || !state.stats[levels[state.open - 1]].stars) return null;
+  if (state.open < levels.length) return { stage, level: state.open + 1 };
+  if (stages[stage + 1] && !progress.stages[stage + 1].open) return { stage: stage + 1, level: 1 };
+  return null;
 }
 
-function startLevel(progress, level, confirmed = false) {
-  if (!Number.isInteger(level) || level < 1 || level > vowels.length) return false;
-  if (level > progress.open) {
-    if (!confirmed || !canUnlock(progress) || level !== progress.open + 1) return false;
-    progress.open = level;
-  }
-  if (level !== progress.level || !progress.walk) progress.walk = makeWalk(level, progress.stats);
-  progress.level = level;
+function canStartLesson(progress, stage, level, confirmed) {
+  if (!Number.isInteger(stage) || !stages[stage] || !Number.isInteger(level) || level < 1) return false;
+  const state = progress.stages[stage];
+  if (level <= state.open) return true;
+  if (!confirmed) return false;
+  const next = nextLesson(progress, state.open ? stage : stage - 1);
+  return next?.stage === stage && next.level === level;
+}
+
+function startLesson(progress, stage, level, confirmed = false) {
+  if (!canStartLesson(progress, stage, level, confirmed)) return false;
+  const state = progress.stages[stage];
+  state.open = Math.max(level, state.open);
+  if (state.level !== level || !state.walk) state.walk = makeWalk(level, state.stats, stage);
+  state.level = level;
+  progress.stage = stage;
   return true;
+}
+
+// Put the correct sign on both sides at least once within each walk.
+function practiceSteps(models, questions, reading) {
+  const positions = shuffle([0, 1, Math.floor(Math.random() * 2)]);
+  return [
+    ...models.map((target) => ({ kind: 'echo', target })),
+    ...questions.map(({ target, other, ...task }, i) => ({
+      kind: 'point',
+      target,
+      ...task,
+      choices: positions[i] ? [other, target] : [target, other]
+    })),
+    ...reading.map((target) => ({ kind: 'read', target }))
+  ];
+}
+
+function pictureSteps(pair) {
+  const [a, b] = shuffle(pair);
+  return practiceSteps(
+    pair,
+    [
+      { target: a, other: b },
+      { target: b, other: a, mode: 'picture' },
+      { target: a, other: b, mode: 'label' }
+    ],
+    shuffle(pair)
+  );
+}
+
+// Compare familiar syllables with the same vowel, then reverse the order (MA / AM).
+function contrastsFor(stage, level, target) {
+  const prior = stage === 4 ? stages[4].groups.slice(0, level - 1) : stages[4].groups;
+  return prior.flat().filter((v) => (stage === 4 ? v[1] === target[1] : v === target[1] + target[0]));
+}
+
+function syllableSteps(stage, level) {
+  const group = stages[stage].groups[level - 1];
+  const [a, b, c, d, e] = shuffle(group);
+  return practiceSteps(
+    [group.slice(0, 3).join(' '), group.slice(3).join(' ')],
+    [
+      { target: a, other: b },
+      { target: c, other: d },
+      { target: e, other: shuffle(contrastsFor(stage, level, e))[0] ?? a }
+    ],
+    [b, d + ' ' + a]
+  );
+}
+
+// The same two facts determine both the questions and the validity of saved answers.
+function storyFacts(story) {
+  return story
+    .slice(0, -1)
+    .split('. ')
+    .map((sentence) => sentence.split(' MA '));
 }

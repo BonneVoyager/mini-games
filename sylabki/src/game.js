@@ -2,25 +2,19 @@
 
 const $ = (selector) => document.querySelector(selector);
 const icon = (name) => '<svg aria-hidden="true"><use href="#icon-' + name + '"></use></svg>';
-const stories = {
-  a1: 'Lisek ziewa.',
-  a2: 'Lisek kołysze misia.',
-  u1: 'Tak huczy sowa.',
-  u2: 'Wiatr szumi w lesie.',
-  i1: 'Tak piszczy myszka.',
-  i2: 'Lisek uśmiecha się szeroko.',
-  o1: 'Ojej, co za niespodzianka!',
-  o2: 'Spójrz, jaki piękny motyl!',
-  e1: 'Lisek nie chce już jeść.',
-  e2: 'Coś tu liskowi nie pasuje.',
-  y1: 'Lisek podnosi ciężki kamień.',
-  y2: 'Zaspany lisek się przeciąga.'
-};
-
 const activity = $('#activity');
 const caption = $('#caption');
 const next = $('#next');
 const replay = $('#replay');
+
+function syncMenuMusic() {
+  if (!prefs.music || document.hidden || $('#welcome').hidden) {
+    menuMusic.pause();
+  } else if (menuMusic.paused) {
+    // Autoplay may need a gesture. A click in the menu retries playback.
+    menuMusic.play().catch(() => {});
+  }
+}
 
 function showScene(id) {
   sound.stop();
@@ -29,37 +23,147 @@ function showScene(id) {
   }
   $('#trail').hidden = id !== 'lesson';
   $('#home').hidden = id === 'welcome';
-  $('#play span').textContent = prefs.walk ? 'Graj dalej' : 'Graj';
+  $('#music-toggle').hidden = id !== 'welcome';
+  $('#stage-label').hidden = id !== 'welcome';
+  $('#stage-label').textContent = 'Etap ' + prefs.stage + ' · ' + stages[prefs.stage].name;
+  $('#play span').textContent = activeStage(prefs).walk ? 'Graj dalej' : 'Graj';
+  if (id !== 'lesson') activity.replaceChildren();
+  syncMenuMusic();
 }
 
-function play(level = prefs.level, confirmed = false) {
-  if (!startLevel(prefs, level, confirmed)) return;
+const currentView = () => stages[prefs.stage];
+
+function play(stage = prefs.stage, level = activeStage(prefs).level, confirmed = false) {
+  if (!startLesson(prefs, stage, level, confirmed)) return;
   saveProgress();
   showScene('lesson');
   showStep();
 }
 
 function lessonPrompt() {
-  const { index, missed, answered } = prefs.walk;
-  const { kind, target, story, choices } = currentStep(prefs.walk);
-  const clip = target.toLowerCase();
-  if (answered) return { text: kind === 'read' ? target : 'Brawo!', sounds: [clip] };
+  const walk = activeStage(prefs).walk;
+  if (!walk.answered) return currentView().prompt(walk);
+  const { kind, target } = currentStep(walk);
+  return {
+    text: kind === 'read' ? (prefs.stage === 2 ? target.split('').join(' ') : target) : 'Brawo!',
+    sounds: currentView().pronounce(target)
+  };
+}
+
+function signScene(
+  { kind, target, choices },
+  label,
+  companion = '<div class="fox"><img alt="" src="assets/art/fox.webp"></div>'
+) {
+  const signs = choices ?? [target];
+  return `
+    ${companion}
+    <div class="signs count-${signs.length}">${signs
+      .map(
+        (value) => `
+        <button class="sign" data-letter="${value}">
+          ${label(value)}
+          ${kind === 'read' ? '<b class="check">' + icon('speaker') + 'Sprawdź</b>' : ''}
+        </button>`
+      )
+      .join('')}</div>`;
+}
+
+// The same unit that is spoken is marked on the board. During a choice the
+// caller passes guide=false so playback never indicates the right answer.
+function speakUnits(target, cues, guide = true, pause = 235) {
+  const markers = guide ? activity.querySelectorAll(`.sign[data-letter="${target}"] .sound`) : [];
+  const parts = [];
+  for (const [i, cue] of cues.entries()) {
+    if (i) parts.push(pause);
+    const marker = markers[i];
+    parts.push(
+      marker
+        ? {
+            cue,
+            onStart: () => marker.classList.add('speaking'),
+            onEnd: () => marker.classList.remove('speaking')
+          }
+        : cue
+    );
+  }
+  return parts;
+}
+
+function speakSyllables(target, guide) {
+  const cues = target.split(' ').map((part) => {
+    const key = part.toLowerCase();
+    if (part.length === 1) return key;
+    return (vowels.includes(part[0]) ? 'closed/' : 'open/') + key;
+  });
+  return speakUnits(target, cues, guide);
+}
+
+function readingPrompt(walk) {
+  const { kind, target, mode, ask } = currentStep(walk);
+  const view = currentView();
   if (kind === 'echo') {
-    const scene = clip + story;
+    const join = view.slug === 'words';
     return {
-      text: stories[scene] + ' Powtórz.',
-      sounds: [index === 0 ? 'repeat' : 'listen', 240, scene, 240, clip, 480, 'your']
+      text: join ? 'Połącz sylaby w wyraz.' : 'Posłuchaj i powtórz.',
+      sounds: [join ? 'join' : 'repeat', 260, ...view.pronounce(target), 540, 'your']
     };
   }
-  if (kind === 'read') {
-    return { text: 'Przeczytaj na głos.', sounds: ['read', 1250, 'check'] };
+  if (kind === 'read') return { text: 'Przeczytaj na głos.', sounds: ['read', 1450, 'check'] };
+  const retry = walk.missed.length > 0;
+  const again = retry ? ['retry', 250] : [];
+  if (mode === 'picture') return { text: 'Wybierz obrazek.', sounds: [...again, 'choose'] };
+  if (mode === 'label') return { text: 'Wybierz napis.', sounds: [...again, 'pick'] };
+  if (mode === 'question') {
+    const noun = ask.toLowerCase();
+    return { text: 'Kto ma ' + noun + '?', sounds: [...again, 'sentences/kto-' + noun] };
   }
-  if (choices.length === 1) {
-    return { text: 'Dotknij i powtórz.', sounds: ['single', 270, clip] };
+  return {
+    text: prefs.voice
+      ? retry
+        ? 'Spróbujmy razem.'
+        : 'Wskaż tabliczkę.'
+      : 'Pokaż ' + target + (target.endsWith('.') ? '' : '.'),
+    sounds: [retry ? 'retry' : 'sequences/show', 310, ...view.pronounce(target, false)]
+  };
+}
+
+function wordPicture(target) {
+  return { path: 'words/' + target.toLowerCase(), alt: target };
+}
+
+function readingPicture(value, className = '') {
+  const { path, alt } = currentView().picture(value);
+  return `<img class="${className}" alt="${alt}" src="assets/art/${path}.webp">`;
+}
+
+function readingText(value, model) {
+  const sentence = value.endsWith('.');
+  const word = model && currentView().slug === 'words';
+  const units = sentence
+    ? value.match(/[^.]+\./g).map((line) => line.trim())
+    : word
+      ? value.match(/../g)
+      : value.split(' ');
+  const longest = sentence ? Math.max(...units.map((line) => line.length)) : value.length;
+  const scale = Math.min(0.23, 1.05 / longest);
+  const parts = units.map((unit) => '<i class="sound">' + unit + '</i>');
+  return `<span class="print ${sentence ? 'lines' : ''}" style="--scale:${scale}">${parts.join(word ? '' : ' ')}</span>`;
+}
+
+function readingScene(step) {
+  const { kind, mode, target, story, choices } = step;
+  if (mode === 'picture' || mode === 'question') {
+    const title = readingText(mode === 'question' ? story : target, false);
+    return `<div class="clue">${title}</div>
+      <div class="cards">${choices
+        .map((value) => `<button class="sign card" data-letter="${value}">${readingPicture(value)}</button>`)
+        .join('')}</div>`;
   }
-  const cue = missed.length ? 'retry' : ['give', 'trail', 'find'][index % 3];
-  const text = cue === 'retry' ? 'Spróbujmy razem.' : 'Pokaż tabliczkę.';
-  return { text: prefs.voice ? text : 'Pokaż ' + target + '.', sounds: [cue, 205, clip] };
+  const model = kind === 'echo';
+  const illustrate = mode === 'label' || (model && currentView().picture?.(target));
+  const companion = illustrate ? readingPicture(target, 'story') : undefined;
+  return signScene(step, (value) => readingText(value, model), companion);
 }
 
 let lastPrompt;
@@ -77,8 +181,8 @@ function repeatPrompt(force = false) {
 }
 
 function showStep() {
-  const walk = prefs.walk;
-  const { target, kind, choices, story } = currentStep(walk);
+  const walk = activeStage(prefs).walk;
+  const { target, kind } = currentStep(walk);
   const trail = $('#trail');
   trail.setAttribute('aria-label', 'Zadanie ' + (walk.index + 1) + ' z ' + walk.steps.length);
   trail.innerHTML =
@@ -86,36 +190,20 @@ function showStep() {
       .map((_, i) => '<i class="' + (i === walk.index ? 'here' : i < walk.index ? 'past' : '') + '"></i>')
       .join('') + icon('star');
 
-  activity.className = kind;
-  if (kind === 'echo') {
-    const scene = target.toLowerCase() + story;
-    activity.innerHTML = `
-      <img class="story" src="assets/art/story/${scene}.webp" alt="${stories[scene]}">
-      <button class="bubble" aria-label="Posłuchaj, ${target}">${target}</button>`;
-    $('.bubble').onclick = () => narrate([target.toLowerCase()], true);
-  } else {
-    const letters = kind === 'read' ? [target] : choices;
-    activity.innerHTML = `
-      <div class="fox"><img alt="" src="assets/art/fox.webp"></div>
-      <div class="signs count-${letters.length}">${letters
-        .map(
-          (v) => `
-        <button class="sign" data-letter="${v}">
-          <span>${v}</span>
-          ${kind === 'read' ? '<b class="check">' + icon('speaker') + 'Sprawdź</b>' : ''}
-        </button>`
-        )
-        .join('')}</div>`;
-    for (const button of activity.querySelectorAll('.sign')) {
-      button.onclick = () => answer(button.dataset.letter);
-    }
+  const view = currentView();
+  activity.className = kind + ' ' + view.slug;
+  if (prefs.stage > 1) activity.classList.add('boards');
+  activity.innerHTML = view.render(currentStep(walk));
+  for (const button of activity.querySelectorAll('button')) {
+    button.onclick =
+      kind === 'echo' ? () => narrate(view.pronounce(target), true) : () => answer(button.dataset.letter);
   }
   updateTask();
-  repeatPrompt();
+  if (!panel.open) repeatPrompt();
 }
 
 function updateTask() {
-  const walk = prefs.walk;
+  const walk = activeStage(prefs).walk;
   const { kind, target } = currentStep(walk);
   next.hidden = kind !== 'echo' && !walk.answered;
   if (kind !== 'echo') {
@@ -136,8 +224,8 @@ function updateTask() {
 }
 
 function answer(letter) {
-  if (prefs.walk.answered) {
-    narrate([letter.toLowerCase()], true);
+  if (activeStage(prefs).walk.answered) {
+    narrate(currentView().pronounce(letter), true);
     return;
   }
   const result = respond(prefs, letter);
@@ -149,22 +237,24 @@ function answer(letter) {
     repeatPrompt();
   } else if (result === 'found') {
     sound.effect('right');
-    const cheer = prefs.walk.index % 2 ? 'good' : 'good2';
-    narrate([cheer, 240, letter.toLowerCase()]);
+    const cheer = activeStage(prefs).walk.index % 2 ? 'good' : 'good2';
+    narrate([cheer, 240, ...currentView().pronounce(letter)]);
   } else {
-    narrate([letter.toLowerCase()], result === 'reveal');
+    narrate(currentView().pronounce(letter), result === 'reveal');
   }
 }
 
 function continueWalk() {
   if (!advance(prefs)) return;
   saveProgress();
-  if (prefs.walk) {
+  if (activeStage(prefs).walk) {
     sound.effect('rustle');
     showStep();
   } else {
     showScene('finish');
     sound.effect('finish');
-    sound.say('done');
+    const final = prefs.stage === stageCount && activeStage(prefs).level === currentView().levels.length;
+    $('#finish h2').textContent = final ? 'Brawo!' : 'Udało się!';
+    sound.say(final ? 'sentences/finishbook' : 'done');
   }
 }

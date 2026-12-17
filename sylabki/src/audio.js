@@ -1,9 +1,27 @@
 'use strict';
 
+const menuMusic = new Audio();
+menuMusic.loop = true;
+menuMusic.preload = 'auto';
+menuMusic.src = 'assets/audio/forest.mp3';
+
 const sound = (() => {
   // Reuse a single player across gestures and prompts. It can read local MP3s on file://.
   const player = new Audio();
+  const takes = new Map(vowels.map((letter) => [letter.toLowerCase(), { remaining: [] }]));
   let context, current;
+
+  // Draw only when the clip is reached. A cancelled prompt may never get to the vowel.
+  function voiceClip(cue) {
+    const bag = takes.get(cue);
+    if (!bag) return cue;
+    if (!bag.remaining.length) {
+      bag.remaining = shuffle([cue, cue + '-2', cue + '-3', cue + '-4']);
+      if (bag.remaining.at(-1) === bag.last) bag.remaining.unshift(bag.remaining.pop());
+    }
+    bag.last = bag.remaining.pop();
+    return bag.last;
+  }
 
   function unlock() {
     const AudioEngine = window.AudioContext || window.webkitAudioContext;
@@ -30,14 +48,21 @@ const sound = (() => {
           done();
         };
       } else {
-        player.src = 'assets/audio/' + part + '.mp3';
-        player.onended = player.onerror = done;
-        line.cancel = () => {
-          player.pause();
-          player.onended = player.onerror = null;
+        const clip = typeof part === 'string' ? { cue: part } : part;
+        player.src = speechSource(voiceClip(clip.cue));
+        const finish = () => {
+          if (player.onended !== finish) return;
+          player.onplaying = player.onended = player.onerror = null;
+          clip.onEnd?.();
           done();
         };
-        player.play().catch(done);
+        player.onplaying = clip.onStart ?? null;
+        player.onended = player.onerror = finish;
+        line.cancel = () => {
+          player.pause();
+          finish();
+        };
+        player.play().catch(finish);
       }
     });
   }
@@ -50,12 +75,11 @@ const sound = (() => {
     current = line;
     for (const part of parts.flat(Infinity)) {
       if (typeof part === 'function') part();
-      else if (typeof part === 'number' || typeof part === 'string') await playPart(line, part);
+      else await playPart(line, part);
       // A new prompt can replace this one even inside a callback or during a pause.
       if (current !== line) return false;
       line.cancel = null;
     }
-    player.onended = player.onerror = null;
     current = null;
     return true;
   }

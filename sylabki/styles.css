@@ -81,6 +81,9 @@ header {
 header button {
   pointer-events: auto;
 }
+#music-toggle[aria-pressed='true'] .muted {
+  display: none;
+}
 #settings {
   margin-left: auto;
 }
@@ -248,6 +251,7 @@ h1 {
 }
 
 /* The path and sound controls stay still as exercises change. */
+#stage-label,
 #trail,
 #caption {
   background: #fff6e2;
@@ -255,6 +259,15 @@ h1 {
   box-shadow:
     0 3px 1px #a46a3885,
     0 6px 12px var(--shadow);
+}
+#stage-label {
+  margin: 0 auto;
+  font-size: clamp(14px, 2.8vmin, 26px);
+  padding: 0.48em 0.94em;
+  white-space: nowrap;
+}
+#stage-label:not([hidden]) ~ #settings {
+  margin-left: 0;
 }
 #trail {
   position: absolute;
@@ -389,13 +402,16 @@ footer .round {
 }
 .sign {
   position: relative;
-  background: url('assets/art/sign.webp') center/100% 100% no-repeat;
+  background: transparent center/100% 100% no-repeat;
   width: var(--width);
   height: calc(var(--width) * 1.112);
   font-size: calc(var(--width) * 0.71);
   box-shadow: none;
   border-radius: 23%;
   filter: drop-shadow(0 0.018em 0.013em #5130064d);
+}
+.vowels .sign {
+  background-image: url('assets/art/sign.webp');
 }
 .sign span {
   position: absolute;
@@ -442,6 +458,166 @@ footer .round {
   bottom: 13%;
   background: #ffcf36;
   padding: 0.44em 0.76em;
+}
+
+/* The long board holds one line of separate sounds, even on a narrow phone. */
+#activity.boards {
+  gap: 2vw;
+}
+#activity.boards .signs {
+  --width: min(57vw, 95dvh);
+  flex-direction: column;
+  gap: 2dvh;
+}
+#activity.boards .count-2 {
+  --width: min(55vw, 82dvh);
+}
+.boards .sign {
+  height: calc(var(--width) * 0.346);
+  font-size: calc(var(--width) * 0.24);
+  background-image: url('assets/art/sequences/board.webp');
+  border-radius: 12% / 34%;
+}
+.boards .sign span {
+  position: static;
+  transform: none;
+  display: flex;
+  gap: 0.11em;
+}
+.sound {
+  position: relative;
+  font-style: normal;
+  width: 0.89em;
+  text-align: center;
+  border-radius: 0.18em;
+}
+.sound.speaking {
+  background: #ffcf5280;
+  box-shadow: inset 0 -0.044em #e98a12;
+}
+.sound.speaking:after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -0.17em;
+  transform: translateX(-50%);
+  border-width: 0 0.11em 0.13em;
+  border-color: transparent transparent #bc5b0d;
+  border-style: solid;
+}
+.boards .check {
+  bottom: -1em;
+}
+.boards .tick {
+  font-size: 0.29em;
+}
+@media (max-aspect-ratio: 9/10) {
+  #activity.boards {
+    gap: 2.5dvh;
+  }
+  #activity.boards .signs {
+    --width: min(90vw, 72dvh);
+  }
+  #activity.boards .count-2 {
+    --width: min(89vw, 52dvh);
+  }
+  #activity.boards .fox {
+    width: min(63vw, 28dvh);
+  }
+  #activity.boards.read {
+    gap: 6dvh;
+  }
+}
+@media (max-height: 390px) and (orientation: landscape) {
+  #activity.boards .count-2 {
+    --width: min(51vw, 76dvh);
+  }
+}
+
+/* Listen to a whole sound, syllable or sentence at once. */
+.boards .sign .print,
+.boards .clue .print {
+  display: flex;
+  white-space: nowrap;
+  font-size: calc(var(--width) * var(--scale));
+  gap: 0.32em;
+}
+.boards .print .sound {
+  width: auto;
+}
+.words .sign .print {
+  gap: 0;
+}
+.boards .sign .lines,
+.boards .clue .lines {
+  flex-direction: column;
+  gap: 0.28em;
+}
+.boards .story {
+  width: min(33vw, 55dvh);
+  height: auto;
+}
+#activity.boards:has(.cards) {
+  flex-direction: column;
+  gap: 3dvh;
+}
+.clue {
+  --width: min(66vw, 75dvh);
+  width: var(--width);
+  height: calc(var(--width) * 0.346);
+  background: url('assets/art/sequences/board.webp') center/100% 100% no-repeat;
+  display: grid;
+  place-items: center;
+  font:
+    bold 1em/1 Arial,
+    Helvetica,
+    sans-serif;
+  color: #07294c;
+  filter: drop-shadow(0 3px 4px var(--shadow));
+}
+.cards {
+  display: flex;
+  gap: min(5vw, 6dvh);
+}
+.cards .card {
+  --width: min(34vw, 34dvh);
+  height: var(--width);
+  background: #fff3d4;
+  border-radius: 18%;
+  padding: clamp(4px, 0.8vmin, 10px);
+  box-shadow:
+    0 0.65vmin #c08b3d,
+    0 1vmin 2vmin #50391455;
+}
+.card img {
+  border-radius: 17%;
+}
+.cards .tick {
+  font-size: calc(var(--width) * 0.16);
+  right: -3%;
+  top: -3%;
+}
+@media (max-aspect-ratio: 9/10) {
+  .boards .story {
+    width: min(68vw, 32dvh);
+  }
+  .clue {
+    --width: min(91vw, 59dvh);
+  }
+  .cards {
+    gap: 3vw;
+  }
+  .cards .card {
+    --width: min(44vw, 32dvh);
+  }
+}
+@media (max-height: 420px) and (orientation: landscape) {
+  .clue {
+    --width: 74dvh;
+  }
+  .cards .card {
+    --width: 29dvh;
+  }
 }
 
 /* Adult controls */
@@ -530,6 +706,7 @@ input {
   transform: translateX(24px);
 }
 #parent {
+  gap: 14px;
   font:
     500 16px/1.45 system-ui,
     sans-serif;
@@ -540,19 +717,50 @@ input {
     system-ui,
     sans-serif;
 }
-#levels {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: clamp(5px, 1.5vw, 10px);
-}
-#levels button {
-  padding: 0;
-  min-height: 44px;
-  background: #ffe4ad;
+#path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  color: #335b4b;
   font:
-    700 22px/1 Arial,
+    600 clamp(17px, 4vw, 21px)/1.1 Fredoka,
+    system-ui,
     sans-serif;
 }
+#milestones:not(:empty) {
+  padding: 4px 9px;
+  border-radius: 99px;
+  background: #f3e5c7;
+  color: #765430;
+  font-size: 15px;
+}
+#levels,
+#stages {
+  display: grid;
+  grid-template-columns: repeat(var(--columns, 7), minmax(0, 1fr));
+  gap: clamp(5px, 1.5vw, 10px);
+  row-gap: 10px;
+}
+#levels button,
+#stages button {
+  min-height: 44px;
+  padding: 0;
+  background: #ffe4ad;
+}
+#levels button {
+  font:
+    700 clamp(17px, 4.7vw, 21px)/1 Arial,
+    sans-serif;
+}
+#stages .locked {
+  color: #726348;
+  border: 2px dashed #cdb991;
+  background: transparent;
+  box-shadow: none;
+}
+#stages button[aria-pressed='true'],
 #levels button[aria-pressed='true'] {
   background: #185064;
   color: white;
@@ -560,12 +768,17 @@ input {
 }
 #parent button:disabled {
   background: #efe8d8;
-  color: #8e877b;
+  color: #736b5e;
   text-shadow: none;
   box-shadow: none;
 }
 #summary {
-  font-weight: 680;
+  padding: 9px 13px;
+  background: #f5ecd7;
+  border-radius: 14px;
+  color: #335b4b;
+  font-size: 15px;
+  font-weight: 650;
 }
 #ready {
   flex: none;
@@ -751,6 +964,22 @@ input {
   }
   .signs.count-2 {
     --width: min(30vw, 49dvh);
+  }
+  #preferences {
+    grid-template-columns: 1fr 40%;
+    column-gap: 24px;
+  }
+  #preferences label {
+    font-size: 18px;
+  }
+  #preferences .hint {
+    grid-area: 1 / 2 / 3;
+    align-self: center;
+  }
+  #preferences button {
+    grid-area: 3 / 2;
+    margin: 0 auto;
+    font-size: 16px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
