@@ -21,6 +21,11 @@ function showScene(id) {
   for (const section of document.querySelectorAll('main > section')) {
     section.hidden = section.id !== id;
   }
+  const scene = id === 'lesson' && activeStage(prefs).walk?.scene;
+  document.body.style.setProperty(
+    '--landscape',
+    scene && scene !== 'forest' ? 'url("' + pictureSource('woods/' + scene) + '")' : 'none'
+  );
   $('#trail').hidden = id !== 'lesson';
   $('#home').hidden = id === 'welcome';
   $('#music-toggle').hidden = id !== 'welcome';
@@ -42,7 +47,7 @@ function play(stage = prefs.stage, level = activeStage(prefs).level, confirmed =
 
 function lessonPrompt() {
   const walk = activeStage(prefs).walk;
-  if (!walk.answered) return currentView().prompt(walk);
+  if (!walk.answered) return currentStep(walk).game ? playPrompt(walk) : currentView().prompt(walk);
   const { kind, target } = currentStep(walk);
   return {
     text: kind === 'read' ? (prefs.stage === 2 ? target.split('').join(' ') : target) : 'Brawo!',
@@ -91,19 +96,20 @@ function speakUnits(target, cues, guide = true, pause = 235) {
 }
 
 function speakSyllables(target, guide) {
-  const cues = target.split(' ').map((part) => {
-    const key = part.toLowerCase();
-    if (part.length === 1) return key;
-    return (vowels.includes(part[0]) ? 'closed/' : 'open/') + key;
-  });
-  return speakUnits(target, cues, guide);
+  return speakUnits(target, target.split(' ').map(syllableClip), guide);
+}
+
+function pronounceWord(target, guide) {
+  const word = 'words/' + target.toLowerCase();
+  if (currentStep(activeStage(prefs).walk).kind !== 'echo') return [word];
+  return [...speakUnits(target, wordParts(target).map(syllableClip), guide), 410, word];
 }
 
 function readingPrompt(walk) {
-  const { kind, target, mode, ask } = currentStep(walk);
+  const { kind, target, mode } = currentStep(walk);
   const view = currentView();
   if (kind === 'echo') {
-    const join = view.slug === 'words';
+    const join = view.slug === 'words' || !!longerWords[target];
     return {
       text: join ? 'Połącz sylaby w wyraz.' : 'Posłuchaj i powtórz.',
       sounds: [join ? 'join' : 'repeat', 260, ...view.pronounce(target), 540, 'your']
@@ -115,8 +121,8 @@ function readingPrompt(walk) {
   if (mode === 'picture') return { text: 'Wybierz obrazek.', sounds: [...again, 'choose'] };
   if (mode === 'label') return { text: 'Wybierz napis.', sounds: [...again, 'pick'] };
   if (mode === 'question') {
-    const noun = ask.toLowerCase();
-    return { text: 'Kto ma ' + noun + '?', sounds: [...again, 'sentences/kto-' + noun] };
+    const { text, cue } = questionFor(currentStep(walk));
+    return { text, sounds: [...again, cue] };
   }
   return {
     text: prefs.voice
@@ -134,16 +140,16 @@ function wordPicture(target) {
 
 function readingPicture(value, className = '') {
   const { path, alt } = currentView().picture(value);
-  return `<img class="${className}" alt="${alt}" src="assets/art/${path}.webp">`;
+  return `<img class="${className}" alt="${alt}" src="${pictureSource(path)}">`;
 }
 
 function readingText(value, model) {
   const sentence = value.endsWith('.');
-  const word = model && currentView().slug === 'words';
+  const word = model && (currentView().slug === 'words' || !!longerWords[value]);
   const units = sentence
     ? value.match(/[^.]+\./g).map((line) => line.trim())
     : word
-      ? value.match(/../g)
+      ? wordParts(value)
       : value.split(' ');
   const longest = sentence ? Math.max(...units.map((line) => line.length)) : value.length;
   const scale = Math.min(0.23, 1.05 / longest);
@@ -155,7 +161,8 @@ function readingScene(step) {
   const { kind, mode, target, story, choices } = step;
   if (mode === 'picture' || mode === 'question') {
     const title = readingText(mode === 'question' ? story : target, false);
-    return `<div class="clue">${title}</div>
+    const clue = '<div class="clue">' + title + '</div>';
+    return `${step.game === 'basket' ? basketScene(clue, step.target) : clue}
       <div class="cards">${choices
         .map((value) => `<button class="sign card" data-letter="${value}">${readingPicture(value)}</button>`)
         .join('')}</div>`;
@@ -180,7 +187,7 @@ function repeatPrompt(force = false) {
   narrate(lessonPrompt().sounds, force);
 }
 
-function showStep() {
+function showStep(speak = true) {
   const walk = activeStage(prefs).walk;
   const { target, kind } = currentStep(walk);
   const trail = $('#trail');
@@ -193,20 +200,28 @@ function showStep() {
   const view = currentView();
   activity.className = kind + ' ' + view.slug;
   if (prefs.stage > 1) activity.classList.add('boards');
-  activity.innerHTML = view.render(currentStep(walk));
-  for (const button of activity.querySelectorAll('button')) {
-    button.onclick =
-      kind === 'echo' ? () => narrate(view.pronounce(target), true) : () => answer(button.dataset.letter);
+  const step = currentStep(walk);
+  if (step.tiles) {
+    activity.className = 'puzzle ' + step.game;
+    activity.innerHTML = playBoard(walk);
+    for (const [index, button] of activity.querySelectorAll('button').entries())
+      button.onclick = () => tapPiece(index);
+  } else {
+    activity.innerHTML = view.render(step);
+    for (const button of activity.querySelectorAll('button')) {
+      button.onclick =
+        kind === 'echo' ? () => narrate(view.pronounce(target), true) : () => answer(button.dataset.letter);
+    }
   }
   updateTask();
-  if (!panel.open) repeatPrompt();
+  if (speak && !panel.open) repeatPrompt();
 }
 
 function updateTask() {
   const walk = activeStage(prefs).walk;
   const { kind, target } = currentStep(walk);
   next.hidden = kind !== 'echo' && !walk.answered;
-  if (kind !== 'echo') {
+  if (kind !== 'echo' && !currentStep(walk).tiles) {
     for (const button of activity.querySelectorAll('.sign')) {
       const v = button.dataset.letter;
       button.disabled = walk.missed.includes(v) || (walk.answered && v !== target);
@@ -231,7 +246,8 @@ function answer(letter) {
   const result = respond(prefs, letter);
   if (!result) return;
   saveProgress();
-  updateTask();
+  if (currentStep(activeStage(prefs).walk).game === 'basket') showStep(false);
+  else updateTask();
   if (result === 'retry') {
     sound.effect('rustle');
     repeatPrompt();

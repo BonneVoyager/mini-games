@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url));
-const shell = [read('src/rules.js'), read('src/storage.js')].join('\n');
+const shell = [read('src/rules.js'), read('src/practice.js'), read('src/storage.js')].join('\n');
 const lessons = ['vowels', 'sequences', 'sounds', 'open', 'words', 'closed', 'sentences']
   .map((slug) => read('src/stages/' + slug + '.js'))
   .join('\n');
@@ -175,7 +175,7 @@ test('original single-stage saves retain settings, scores and the current walk',
   p.music = p.effects = false;
   const legacy = { ...activeStage(p), music: false, effects: false, voice: true };
   const migrated = reload(legacy);
-  assert.deepEqual(migrated, p);
+  assert.deepEqual({ ...migrated }, { ...p, trip: 0 });
   assert.equal(startLesson(migrated, 2, 1), false);
   assert.ok(startLesson(migrated, 2, 1, true));
 });
@@ -213,16 +213,17 @@ test('sequence walks progress from repetitions to ordered pairs and triples', ()
       const { steps } = activeStage(p).walk;
       assert.equal(steps.map((s) => s.kind).join(','), 'echo,echo,point,point,point,read,read');
       const positions = new Set();
-      for (const { target, choices } of steps) {
+      for (const { target, choices, source = level } of steps) {
+        assert.ok(source <= level);
         for (const value of choices ?? [target]) {
           assert.match(value, /^[AUIOEY]{2,3}$/);
-          assert.equal(new Set(value).size === 1, level === 1);
-          if (level > 1) assert.equal(value.length, level);
+          assert.equal(new Set(value).size === 1, source === 1);
+          if (source > 1) assert.equal(value.length, source);
         }
         if (!choices) continue;
         assert.equal(new Set(choices).size, 2);
         positions.add(choices.indexOf(target));
-        if (level > 1) assert.equal([...choices[0]].sort().join(''), [...choices[1]].sort().join(''));
+        if (source > 1) assert.equal([...choices[0]].sort().join(''), [...choices[1]].sort().join(''));
       }
       assert.deepEqual(positions, new Set([0, 1]));
       finish(p);
@@ -344,15 +345,19 @@ test('open syllables build the first words before the vowel and consonant change
   }
 });
 
-test('the last questions identify both parents from the text, without a fixed answer', () => {
-  const { steps } = makeWalk(3, {}, 7);
-  const questions = steps.filter((s) => s.kind === 'point');
-  const people = new Set(['MAMA', 'TATA']);
-  assert.deepEqual(new Set(questions.map((q) => q.target)), people);
-  for (const { mode, target, ask, story, choices } of questions) {
-    assert.equal(mode, 'question');
-    assert.deepEqual(new Set(choices), people);
-    assert.ok(story.includes(target + ' MA ' + ask + '.'));
+test('comprehension questions match each story and ask about both roles', () => {
+  for (let stars = 0; stars < 20; stars++) {
+    const { steps } = makeWalk(3, { KTO: { stars } }, 7);
+    const roles = new Set();
+    for (const { mode, target, ask, story, choices } of steps.filter((s) => s.kind === 'point')) {
+      assert.equal(mode, 'question');
+      const lines = story.slice(0, -1).split('. ');
+      assert.deepEqual(new Set(choices), new Set(lines.map((line) => line.split(' ')[0])));
+      const index = lines.findIndex((line) => line.startsWith(target + ' ') && line.endsWith(' ' + ask));
+      assert.notEqual(index, -1);
+      roles.add(index);
+    }
+    assert.deepEqual(roles, new Set([0, 1]));
   }
 });
 
@@ -518,7 +523,15 @@ test('automatic and manual playback share a separate shuffle for each vowel', as
     }
   }
   await sound.replay('a1', 'your');
-  assert.deepEqual(played.slice(-2), ['assets/audio/a1.mp3', 'assets/audio/your.mp3']);
+  assert.equal(played.at(-2), 'assets/audio/a1.mp3');
+  for (let i = 0; i < 5; i++) await sound.replay('your');
+  const prompts = played.slice(-6);
+  for (let i = 0; i < 6; i += 3)
+    assert.deepEqual(
+      new Set(prompts.slice(i, i + 3)),
+      new Set(['assets/audio/your.mp3', 'assets/audio/your-2.mp3', 'assets/audio/your-3.mp3'])
+    );
+  assert.notEqual(prompts[2], prompts[3]);
 });
 
 function checkMedia(cues, art) {
@@ -617,8 +630,11 @@ test('reading prompts model the syllables but leave the answer to the child', ()
   book.level = 3;
   book.walk = makeWalk(3, book.stats, 7);
   for (const index of [2, 3, 4]) {
-    const { ask } = book.walk.steps[index];
-    assert.deepEqual(clips(book.walk, index), ['sentences/kto-' + ask.toLowerCase()]);
-    assert.equal(lessonPrompt().text, 'Kto ma ' + ask.toLowerCase() + '?');
+    const { ask, story } = book.walk.steps[index];
+    const verb = story.includes(' LUBI ') ? 'lubi' : 'ma';
+    assert.deepEqual(clips(book.walk, index), [
+      'sentences/kto-' + (verb === 'lubi' ? 'lubi-' : '') + ask.toLowerCase()
+    ]);
+    assert.equal(lessonPrompt().text, 'Kto ' + verb + ' ' + ask.toLowerCase() + '?');
   }
 });

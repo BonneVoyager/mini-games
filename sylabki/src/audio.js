@@ -8,7 +8,7 @@ menuMusic.src = 'assets/audio/forest.mp3';
 const sound = (() => {
   // Reuse a single player across gestures and prompts. It can read local MP3s on file://.
   const player = new Audio();
-  const takes = new Map(vowels.map((letter) => [letter.toLowerCase(), { remaining: [] }]));
+  const takes = new Map(Object.keys(speechTakes).map((cue) => [cue, { remaining: [] }]));
   let context, current;
 
   // Draw only when the clip is reached. A cancelled prompt may never get to the vowel.
@@ -16,7 +16,7 @@ const sound = (() => {
     const bag = takes.get(cue);
     if (!bag) return cue;
     if (!bag.remaining.length) {
-      bag.remaining = shuffle([cue, cue + '-2', cue + '-3', cue + '-4']);
+      bag.remaining = shuffle(takeNames(cue));
       if (bag.remaining.at(-1) === bag.last) bag.remaining.unshift(bag.remaining.pop());
     }
     bag.last = bag.remaining.pop();

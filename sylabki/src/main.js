@@ -52,7 +52,7 @@ function readiness(stage, level) {
       return 'Dziecko samodzielnie czyta oba wyrazy i wie, co oznaczają.';
     case 6:
       if (key === 'A MA') return 'Dziecko czyta samogłoskę, a potem całą sylabę.';
-      if (key === 'DOM' || key === 'BUT') return 'Dziecko czyta oba wyrazy bez pomijania ostatniej głoski.';
+      if (level > 5) return 'Dziecko czyta oba wyrazy i rozumie ich znaczenie.';
       return 'Dziecko czyta całe sylaby zakończone na ' + key.at(-1) + ', bez odwracania kolejności.';
     case 7:
       return 'Dziecko samodzielnie czyta zdania i potrafi powiedzieć, o kim lub o czym są.';
@@ -80,7 +80,8 @@ function selectStage(stage) {
   $('#instructions').textContent = guidance[stage];
   const choices = $('#levels');
   choices.hidden = !state.open;
-  const columns = stage === 1 || levels.length <= 4 ? levels.length : Math.ceil(levels.length / 2);
+  choices.classList.toggle('many', levels.length > 8);
+  const columns = stage === 1 || levels.length <= 4 ? levels.length : levels.length > 8 ? 3 : 4;
   choices.style.setProperty('--columns', columns);
   choices.innerHTML = levels
     .map((key, i) => {
@@ -146,7 +147,7 @@ function selectLevel(level) {
   } else if (stage === stageCount && level === stages[stage].levels.length) {
     advice.textContent = stats.stars
       ? 'Brawo, za wami wszystkie etapy! Możecie wrócić do dowolnego spaceru.'
-      : 'To ostatni poziom. Zapytaj dziecko, kto co ma, i pozwól mu zajrzeć do zdań.';
+      : 'To ostatni poziom. Zapytaj dziecko, kto co ma lub lubi. Pozwól mu zajrzeć do zdań.';
   } else {
     advice.textContent = 'Po pierwszym spacerze możesz tutaj potwierdzić gotowość dziecka na kolejny krok.';
   }

@@ -33,7 +33,11 @@
 }
 body {
   margin: 0;
-  background: #355b46 url('assets/art/forest.webp') center / 100% 100% no-repeat;
+  background-color: #355b46;
+  background-image: var(--landscape, none), url('assets/art/forest.webp');
+  background-size: 100% 100%;
+  background-position: center;
+  background-repeat: no-repeat;
   overscroll-behavior: none;
 }
 main {
@@ -411,7 +415,7 @@ footer .round {
   filter: drop-shadow(0 0.018em 0.013em #5130064d);
 }
 .vowels .sign {
-  background-image: url('assets/art/sign.webp');
+  background-image: var(--sign, url('assets/art/sign.webp'));
 }
 .sign span {
   position: absolute;
@@ -475,7 +479,7 @@ footer .round {
 .boards .sign {
   height: calc(var(--width) * 0.346);
   font-size: calc(var(--width) * 0.24);
-  background-image: url('assets/art/sequences/board.webp');
+  background-image: var(--board, url('assets/art/sequences/board.webp'));
   border-radius: 12% / 34%;
 }
 .boards .sign span {
@@ -545,6 +549,7 @@ footer .round {
 .boards .print .sound {
   width: auto;
 }
+.closed.echo:has(.story) .sign .print,
 .words .sign .print {
   gap: 0;
 }
@@ -565,7 +570,7 @@ footer .round {
   --width: min(66vw, 75dvh);
   width: var(--width);
   height: calc(var(--width) * 0.346);
-  background: url('assets/art/sequences/board.webp') center/100% 100% no-repeat;
+  background: var(--board, url('assets/art/sequences/board.webp')) center/100% 100% no-repeat;
   display: grid;
   place-items: center;
   font:
@@ -982,6 +987,261 @@ input {
     font-size: 16px;
   }
 }
+/* Each puzzle has one focal row and large, equally styled choices. */
+#activity.puzzle {
+  --piece: min(25vw, 29dvh);
+  --step: min(26vw, 21dvh);
+  flex-direction: column;
+  gap: min(5dvh, 3vw);
+}
+.puzzle > .prop,
+#activity.tracks .fox {
+  height: min(29dvh, 31vw);
+  width: auto;
+  top: 0;
+  order: 0;
+  transform: none;
+  filter: drop-shadow(0 5px 5px #42230c44);
+}
+#activity.tracks .fox {
+  width: min(28dvh, 30vw);
+}
+#activity.tracks .fox img {
+  height: 100%;
+  object-fit: contain;
+}
+.puzzle .pieces,
+.planks,
+.assembly,
+.delivery,
+.gathered {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: min(2.5vw, 4dvh);
+}
+.puzzle .piece,
+.planks i,
+.gathered i {
+  background: linear-gradient(#fffdf2, #ffebbf);
+  border: clamp(3px, 0.62vmin, 8px) solid #d78a37;
+  border-radius: 22% / 30%;
+  box-shadow:
+    inset 0 0 0 3px #fff3da,
+    0 0.65vmin #945327,
+    0 1vmin 1.6vmin #50271250;
+  width: var(--piece);
+  height: calc(var(--piece) * 0.72);
+  font-size: calc(var(--piece) * 0.87 / (var(--letters) * 0.74 + 0.22));
+  color: #07294c;
+  position: relative;
+  line-height: 1;
+}
+.puzzle .piece i,
+.planks i {
+  font-style: normal;
+}
+.puzzle .piece.taken {
+  opacity: 1;
+  filter: none;
+  transform: none;
+  border-color: #52983b;
+}
+.puzzle .tick {
+  font-size: calc(var(--piece) * 0.185);
+  top: -5%;
+  right: -5%;
+}
+.puzzle .piece:disabled:not(.taken) {
+  opacity: 0.78;
+}
+.puzzle.tracks .piece {
+  border-radius: 48%;
+  height: var(--piece);
+  padding-top: calc(var(--piece) * 0.21);
+  font-size: calc(var(--piece) * 0.43);
+}
+.tracks .paw {
+  position: absolute;
+  top: 6%;
+  color: #ac692e;
+  height: 24%;
+  width: auto;
+}
+.tracks .piece.taken .paw {
+  color: #428232;
+}
+.tracks .piece:disabled:not(.taken) {
+  opacity: 1;
+  transform: none;
+}
+.tracks .piece:enabled:not(.taken) {
+  box-shadow:
+    0 0 0 0.8vmin #fff6cf,
+    0 1.3vmin 0.8vmin #48220070;
+}
+.mushrooms .pieces {
+  padding-top: calc(var(--piece) * 0.5);
+}
+.mushrooms .piece .prop {
+  position: absolute;
+  width: 94%;
+  bottom: 48%;
+  z-index: -1;
+  pointer-events: auto;
+}
+.mushrooms .piece {
+  isolation: isolate;
+}
+.mushrooms .piece i {
+  position: relative;
+}
+.mushrooms .piece:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: inherit;
+  border-radius: inherit;
+  z-index: -1;
+}
+.mushrooms .taken .prop {
+  opacity: 0;
+}
+.gathered i {
+  display: grid;
+  place-items: center;
+  width: min(14dvh, 16vw);
+  height: min(14dvh, 16vw);
+  background: #fff4ccc7;
+  border: 3px dashed #aa6125;
+  border-radius: 100%;
+  box-shadow: 0 2px 6px #57311750;
+}
+.gathered img {
+  width: 86%;
+  animation: pop 0.25s ease-out;
+}
+.planks {
+  gap: min(1.5vw, 2dvh);
+  position: relative;
+  isolation: isolate;
+}
+.planks i {
+  display: grid;
+  place-items: center;
+  width: var(--step);
+  height: calc(var(--step) * 0.89);
+  font:
+    700 calc(var(--step) * 0.48)/1 Arial,
+    Helvetica,
+    sans-serif;
+  border-radius: 16%;
+}
+.planks .space {
+  background: #fff1cfed;
+  border: 4px dashed #985425;
+  box-shadow: 0 0.6vmin 1vmin #63331350;
+}
+.planks .placed {
+  animation: pop 0.24s;
+}
+.planks .prop {
+  width: 74%;
+}
+.bridge .planks {
+  --step: min(22vw, 21dvh);
+}
+.bridge .rail {
+  position: absolute;
+  z-index: -1;
+  width: calc(100% + var(--step) * 0.94);
+  height: calc(var(--step) * 1.23);
+  filter: drop-shadow(0 3px 2px var(--shadow));
+}
+.bridge .planks .placed {
+  background: linear-gradient(100deg, #fed590, #fff3ce 52%, #fac578);
+}
+#activity.bridge {
+  gap: 8dvh;
+}
+.bridge .piece {
+  border-radius: 13%;
+  height: calc(var(--piece) * 0.89);
+}
+.leaf .story {
+  height: auto;
+  width: min(22vw, 26dvh);
+  transform: rotate(-4deg);
+}
+.leaf .planks {
+  --step: min(19vw, 22dvh);
+}
+.delivery {
+  gap: 2vmin;
+}
+.delivery .clue {
+  --width: min(54vw, 75dvh);
+}
+.basket {
+  position: relative;
+  width: min(19vw, 24dvh);
+}
+.basket .inside {
+  width: 48%;
+  position: absolute;
+  left: 26%;
+  top: 2%;
+  border: 3px solid #fff3db;
+  border-radius: 18%;
+  transform: rotate(6deg);
+  animation: pop 0.28s ease-out;
+}
+@media (max-aspect-ratio: 9/10) {
+  #activity.puzzle {
+    --piece: min(28vw, 22dvh);
+    gap: 6dvh;
+  }
+  .puzzle > .prop,
+  #activity.tracks .fox {
+    height: min(25dvh, 48vw);
+  }
+  #activity.tracks .fox {
+    width: min(24dvh, 45vw);
+  }
+  .leaf .assembly {
+    flex-direction: column;
+    gap: 3dvh;
+  }
+  .leaf .planks {
+    --step: min(25vw, 17dvh);
+  }
+  .leaf .story {
+    width: min(47vw, 23dvh);
+  }
+  .delivery .clue {
+    --width: min(64vw, 54dvh);
+  }
+  .basket {
+    width: min(24vw, 22dvh);
+  }
+}
+@media (max-height: 420px) and (orientation: landscape) {
+  #activity.puzzle {
+    --piece: 27dvh;
+    gap: 3dvh;
+  }
+  #activity.bridge {
+    gap: 6dvh;
+  }
+  .puzzle > .prop,
+  #activity.tracks .fox {
+    height: 25dvh;
+  }
+}
+#levels.many button {
+  font-size: clamp(14px, 4.2vw, 18px);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *:before,

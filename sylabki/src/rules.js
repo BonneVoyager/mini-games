@@ -19,6 +19,40 @@ function groupedStage(name, slug, groups) {
   };
 }
 
+// Each scene is also told with the roles reversed, so the child has to
+// read who did what instead of learning that one character always wins.
+const storyPairs = [
+  ['MAMA', 'TATA', 'MA', 'LODY', 'BUTY'],
+  ['MAMA', 'TATA', 'MA', 'DOM', 'UL'],
+  ['PILOT', 'DAMA', 'MA', 'BILET', 'MEDAL'],
+  ['LALA', 'DAMA', 'MA', 'FOTEL', 'ALBUM'],
+  ['TATA', 'MAMA', 'MA', 'WAFEL', 'FILET'],
+  ['MAMA', 'LALA', 'MA', 'BUTY', 'DOM'],
+  ['DAMA', 'MAMA', 'LUBI', 'BALET', 'BAL'],
+  ['TATA', 'PILOT', 'LUBI', 'LATO', 'LOT'],
+  ['LALA', 'TATA', 'LUBI', 'LODY', 'WAFEL'],
+  ['MAMA', 'DAMA', 'LUBI', 'POLE', 'DOM']
+].flatMap(([a, b, verb, x, y]) =>
+  [
+    [a, b],
+    [b, a]
+  ].map(([first, second]) => first + ' ' + verb + ' ' + x + '. ' + second + ' ' + verb + ' ' + y + '.')
+);
+
+function storyFacts(story) {
+  return story
+    .slice(0, -1)
+    .split('. ')
+    .map((line) => {
+      const [person, verb, object] = line.split(' ');
+      return { person, verb, object };
+    });
+}
+
+function callKey(value) {
+  return 'sounds/' + value.toLowerCase().replace('ę', 'e');
+}
+
 const stages = {
   1: { name: 'Samogłoski', slug: 'vowels', levels: vowels },
   2: { name: 'Sekwencje', slug: 'sequences', levels: ['AA', 'AU', 'AOU'] },
@@ -26,7 +60,13 @@ const stages = {
     ['MU', 'BE'],
     ['HAU', 'MIAU'],
     ['KO', 'PI'],
-    ['KU', 'ME']
+    ['KU', 'ME'],
+    ['IHA', 'KWI'],
+    ['KWA', 'HU'],
+    ['GĘ', 'KRA'],
+    ['KUM', 'GUL'],
+    ['IA', 'BZU'],
+    ['CYK', 'KUKURYKU']
   ]),
   4: groupedStage('Sylaby otwarte', 'open', groupsOfSyllables('PMBLFWTD', false)),
   5: groupedStage('Wyrazy', 'words', [
@@ -35,28 +75,40 @@ const stages = {
     ['LUPA', 'MAPA'],
     ['LODY', 'BUTY'],
     ['WODA', 'FALA'],
-    ['BUDA', 'BUDOWA']
+    ['BUDA', 'BUDOWA'],
+    ['LALA', 'MATA'],
+    ['TAMA', 'LIPA'],
+    ['LATO', 'POLE'],
+    ['TUBA', 'DAMA'],
+    ['WATA', 'LAWA'],
+    ['PALETA', 'TAPETA'],
+    ['MEWA', 'PALIWO'],
+    ['FETA', 'MOPY'],
+    ['DOMY', 'BABA']
   ]),
   6: groupedStage('Sylaby zamknięte', 'closed', [
     ['A MA', 'O MO'],
     ...groupsOfSyllables('MPLT', true),
     ['DOM', 'UL'],
-    ['BUT', 'DYM']
+    ['BUT', 'DYM'],
+    ['MOTYL', 'FOTEL'],
+    ['FILET', 'PUDEL'],
+    ['BILET', 'PILOT'],
+    ['MEDAL', 'BALET'],
+    ['PALMA', 'LAMPA'],
+    ['ALBUM', 'WAFEL'],
+    ['BAL', 'LOT'],
+    ['POMPA', 'MAMUT']
   ]),
   7: {
     name: 'Zdania',
     slug: 'sentences',
     levels: ['TO', 'MA', 'KTO'],
-    topics: ['To mama.', 'Mama ma lody.', 'Kto ma lody?'],
+    topics: ['To mama.', 'Mama ma lody.', 'Kto ma lody? Kto lubi balet?'],
     groups: [
       ['MAMA', 'TATA', 'LAMA', 'PUMA', 'DOM', 'BUT', 'UL', 'DYM'].map((word) => 'TO ' + word + '.'),
       ['MAMA MA LODY.', 'TATA MA BUTY.', 'TATA MA LODY.', 'MAMA MA BUTY.'],
-      [
-        'MAMA MA LODY. TATA MA BUTY.',
-        'TATA MA LODY. MAMA MA BUTY.',
-        'MAMA MA DOM. TATA MA UL.',
-        'TATA MA DOM. MAMA MA UL.'
-      ]
+      storyPairs
     ]
   }
 };
@@ -71,8 +123,8 @@ function shuffle(items) {
   return copy;
 }
 
-function makeWalk(level, stats, stage = 1) {
-  const steps = stages[stage].steps(level, stats);
+function makeWalk(level, stats, stage = 1, progress) {
+  const steps = stages[stage].steps(level, stats, progress);
   return { steps, index: 0, missed: [], answered: false };
 }
 
@@ -104,6 +156,7 @@ function respond(progress, letter) {
   if (step.kind === 'read') return 'reveal';
   if (step.choices.length === 1) return 'repeat';
   const score = progress.stage === 1 ? activeStage(progress).stats[letter] : levelStats(progress);
+  rememberAnswer(activeStage(progress), step, walk.missed.length > 0);
   score.tries++;
   if (walk.missed.length) score.help = 2;
   else {
@@ -116,6 +169,8 @@ function respond(progress, letter) {
 function advance(progress) {
   const walk = activeStage(progress).walk;
   if (!walk || (!walk.answered && currentStep(walk).kind !== 'echo')) return false;
+  delete walk.picked;
+  delete walk.blocked;
   walk.index++;
   walk.answered = false;
   walk.missed = [];
@@ -149,7 +204,7 @@ function startLesson(progress, stage, level, confirmed = false) {
   if (!canStartLesson(progress, stage, level, confirmed)) return false;
   const state = progress.stages[stage];
   state.open = Math.max(level, state.open);
-  if (state.level !== level || !state.walk) state.walk = makeWalk(level, state.stats, stage);
+  if (state.level !== level || !state.walk) state.walk = planWalk(progress, stage, level);
   state.level = level;
   progress.stage = stage;
   return true;
@@ -201,12 +256,4 @@ function syllableSteps(stage, level) {
     ],
     [b, d + ' ' + a]
   );
-}
-
-// The same two facts determine both the questions and the validity of saved answers.
-function storyFacts(story) {
-  return story
-    .slice(0, -1)
-    .split('. ')
-    .map((sentence) => sentence.split(' MA '));
 }

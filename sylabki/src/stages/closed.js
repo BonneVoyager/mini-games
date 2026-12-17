@@ -16,8 +16,13 @@ Object.assign(stages[6], {
       shuffle(group)
     );
   },
-  picture: (target) => (activeStage(prefs).level > 5 ? wordPicture(target) : null),
+  picture(target) {
+    const state = activeStage(prefs);
+    const source = currentStep(state.walk).source ?? state.level;
+    return source > 5 ? wordPicture(target) : null;
+  },
   pronounce(target, guide) {
+    if (longerWords[target]) return pronounceWord(target, guide);
     if (this.picture(target)) return speakUnits(target, ['words/' + target.toLowerCase()], guide);
     return speakSyllables(target, guide);
   },
