@@ -440,6 +440,9 @@ main[data-world='falls'] {
   height: 100%;
   overflow: hidden;
 }
+#express {
+  pointer-events: none;
+}
 #world {
   --atlas: url(assets/map.webp);
   background: center / cover var(--atlas);

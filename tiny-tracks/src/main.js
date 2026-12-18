@@ -365,7 +365,7 @@ function frame(now) {
 function layout() {
   controls.cancel();
   if (creative.active) return creative.layout();
-  if (state.phase === 'map') return worldMap.drawTrain(save.tickets);
+  if (state.phase === 'map') return worldMap.layout();
   scene.resize(state.level);
   scene.rebuild(state);
   describeCells();

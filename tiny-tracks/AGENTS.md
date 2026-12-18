@@ -11,7 +11,8 @@ Open `index.html` directly to play. Keep local assets, relative paths and classi
 
 ## Map and saves
 
-- `src/map.js` places the stops on the two world maps. Match the positions in `styles.css` to the illustration in each orientation.
+- `src/map.js` places the stops and runs the map animation only while the map is visible, the route picker is closed and reduced motion is off. Keep the buttons in `styles.css` aligned with each illustration.
+- `src/map-scenery.js` and `src/map-water.js` use the original pixel coordinates of `map.webp` and `map-tall.webp`. Update both sets of anchors if you change the artwork. The clean tower in `mill.webp` covers the painted windmill blades behind the rotating sails.
 - `src/progress.js` defines sequential unlocks and validates saves. `src/main.js` awards a golden ticket on the first arrival only, after both trains arrive in the bonus. Replaying a completed puzzle must preserve the current unfinished board. Sound, tickets and that board use `tiny-tracks.progress.v1`.
 - `src/creative.js` owns Creative Island, which opens at three tickets. Keep its palette in sync with the rewards for every third ticket. It saves the layout and train color separately in `tiny-tracks.island.v1`. Both modes should remain playable in memory when storage fails.
 

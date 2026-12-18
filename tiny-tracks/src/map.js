@@ -7,10 +7,16 @@ const worldMap = (() => {
   const stops = [...page.querySelectorAll('.stop')];
   const routes = document.getElementById('levels');
   const status = document.getElementById('locked');
-  const portrait = matchMedia('(max-aspect-ratio: 9/10)');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const c = express.getContext('2d');
   let timeout,
+    lastStop = 0,
+    ticketsOnMap = 0;
+  let scenery,
+    train,
     frame,
-    lastStop = 0;
+    lastTime,
+    elapsed = 0;
   // Positions along the painted railway. The express moves up the line as
   // tickets are earned. The carriage trails it along the same bends.
   const paths = [
@@ -68,17 +74,8 @@ const worldMap = (() => {
       [0.222, 0.205]
     ]
   ];
-  function drawTrain(tickets) {
-    const tall = portrait.matches;
+  function trainPosition(tickets, tall, w, h) {
     const points = paths[+tall];
-    const w = express.clientWidth,
-      h = express.clientHeight;
-    if (!w || !h) return;
-    const scale = Math.min(2, devicePixelRatio);
-    express.width = Math.round(w * scale);
-    express.height = Math.round(h * scale);
-    const c = express.getContext('2d');
-    c.scale(scale, scale);
     const size = Math.min(w * (tall ? 0.154 : 0.086), h * (tall ? 0.095 : 0.15));
     let index =
       tickets < 10
@@ -105,22 +102,61 @@ const worldMap = (() => {
       cy -= dy * Math.min(distance / len, 1);
       distance -= len;
     }
+    const chimney = trainSprites.chimney(x, y, angle, size);
+    return { x, y, angle, size, cx, cy, bearing, chimney };
+  }
+
+  function paint() {
+    const { width, height } = express;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, width, height);
+    if (!reduced.matches) {
+      c.setTransform(width / scenery.width, 0, 0, height / scenery.height, 0, 0);
+      scenery.draw(c, elapsed);
+    }
+    const { x, y, angle, size, cx, cy, bearing, chimney } = train;
+    c.setTransform(width / train.w, 0, 0, height / train.h, 0, 0);
     trainSprites.draw(c, 'coach', cx, cy, bearing, size * 0.74);
     trainSprites.draw(c, 'engine', x, y, angle, size);
-    const p = trainSprites.chimney(x, y, angle, size);
-    for (let n = 0; n < 3; n++) {
-      c.fillStyle = 'rgba(255,255,255,' + (0.87 - n * 0.18) + ')';
-      c.beginPath();
-      c.arc(
-        p.x - Math.cos(angle) * n * 0.102 * size,
-        p.y - (0.08 + 0.121 * n) * size,
-        (0.059 + n * 0.023) * size,
-        0,
-        Math.PI * 2
-      );
-      c.fill();
-    }
+    mapScenery.drift(c, chimney.x, chimney.y, size, reduced.matches ? 0 : elapsed, -1);
   }
+
+  function stop() {
+    cancelAnimationFrame(frame);
+    lastTime = undefined;
+  }
+  function tick(now) {
+    if (page.hidden || dialog.open || document.hidden || reduced.matches) return;
+    if (lastTime === undefined || now - lastTime >= 1000 / 30 - 1) {
+      if (lastTime !== undefined) elapsed += Math.min(0.1, (now - lastTime) / 1000);
+      lastTime = now;
+      paint();
+    }
+    frame = requestAnimationFrame(tick);
+  }
+  function resume() {
+    stop();
+    if (page.hidden || document.hidden || dialog.open) return;
+    if (!train) return;
+    paint();
+    if (!reduced.matches) frame = requestAnimationFrame(tick);
+  }
+  function layout() {
+    const w = express.clientWidth,
+      h = express.clientHeight;
+    if (!w || !h) return;
+    // CSS fits the actual painting to a wide or tall rectangle. During rotation
+    // WebKit can deliver resize before its media query listeners have updated.
+    const tall = h > w;
+    const scale = Math.min(2, devicePixelRatio, Math.sqrt(3000000 / (w * h)));
+    express.width = Math.round(w * scale);
+    express.height = Math.round(h * scale);
+    if (!scenery || scenery.tall !== tall) scenery = mapScenery.create(tall);
+    train = { ...trainPosition(ticketsOnMap, tall, w, h), w, h };
+    if (dialog.open) paint();
+    else resume();
+  }
+
   function explain(min) {
     clearTimeout(timeout);
     status.hidden = false;
@@ -166,6 +202,7 @@ const worldMap = (() => {
       };
       routes.append(btn);
     }
+    stop();
     dialog.showModal();
     (routes.querySelector('[aria-current]') || routes.firstElementChild).focus({ preventScroll: true });
   }
@@ -195,14 +232,21 @@ const worldMap = (() => {
     const snow = document.getElementById('snow');
     snow.hidden = tickets < 30;
     snow.onclick = () => play(30);
-    frame = requestAnimationFrame(() => drawTrain(tickets));
+    ticketsOnMap = tickets;
+    layout();
   }
   function hide() {
     page.hidden = true;
-    cancelAnimationFrame(frame);
+    stop();
     if (dialog.open) dialog.close();
   }
   document.getElementById('close').onclick = () => dialog.close();
-  dialog.addEventListener('close', () => stops[lastStop].focus({ preventScroll: true }));
-  return { show, hide, drawTrain };
+  dialog.addEventListener('close', () => {
+    if (page.hidden) return;
+    stops[lastStop].focus({ preventScroll: true });
+    resume();
+  });
+  document.addEventListener('visibilitychange', resume);
+  reduced.addEventListener('change', resume);
+  return { show, hide, layout };
 })();
