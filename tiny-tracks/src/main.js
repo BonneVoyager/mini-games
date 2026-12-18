@@ -35,56 +35,80 @@ function remember() {
   persist();
 }
 
-function say(text, ms = 2300) {
-  notice = text;
-  expires = performance.now() + ms;
+function say(cue) {
+  notice = railNotice(cue);
+  expires = performance.now() + 2300;
+  railAudio.speak(cue, 220);
   message();
 }
 function objective() {
   const { level, phase, check, hint, boarded, mascot } = state;
   if (phase === 'done') {
-    if (state.reward) return state.reward[1] + ' unlocked!';
-    if (level.second) return 'Both trains are home!';
-    if (state.first) return 'Ticket earned!';
-    return 'Great ride!';
+    if (state.reward) {
+      const name = railNames.reward(state.reward);
+      return railText(name + ' unlocked!', 'Nagroda: ' + name + '!');
+    }
+    if (level.second) return railText('Both trains are home!', 'Oba pociągi na stacji!');
+    if (state.first) return railText('Ticket earned!', 'Masz złoty bilet!');
+    return railText('Great ride!', 'Ale jazda!');
   }
   if (phase === 'riding') {
-    if (level.second) return 'All aboard!';
-    if (boarded.size === level.birds.length) return 'To the station!';
-    if (level.cargo) return boarded.size ? 'To the bakery!' : 'Let’s get apples!';
-    return 'All aboard!';
+    if (level.second) return railText('All aboard!', 'Wsiadamy!');
+    if (boarded.size === level.birds.length) return railText('To the station!', 'Na stację!');
+    if (level.cargo)
+      return boarded.size
+        ? railText('To the bakery!', 'Do piekarni!')
+        : railText('Let’s get apples!', 'Po jabłka!');
+    return railText('All aboard!', 'Wsiadamy!');
   }
-  if (check.ready) return 'Ready to roll!';
+  if (check.ready) return railText('Ready to roll!', 'Ruszamy!');
   if (notice) return notice;
-  if (hint) return hint.piece ? 'Tap the glowing piece' : 'Tap to lift the bridge';
+  if (hint)
+    return hint.piece
+      ? railText('Tap the glowing piece', 'Dotknij świecącego toru')
+      : railText('Tap to lift the bridge', 'Dotknij mostu z krzyżykiem');
   if (level.second)
     return check.arrived
-      ? 'Now the blue train!'
+      ? railText('Now the blue train!', 'Teraz niebieski pociąg!')
       : check.second.arrived
-        ? 'Now the red train!'
-        : 'Match the trains!';
+        ? railText('Now the red train!', 'Teraz czerwony pociąg!')
+        : railText('Match the trains!', 'Każdy na swoją stację!');
   const [first, second] = level.birds;
   if (level.cargo) {
     const a = check.route.indexOf(first),
       b = check.route.indexOf(second);
-    if (b >= 0 && (a < 0 || b < a)) return 'Apples first!';
-    if (a < 0) return 'Collect the apples!';
-    if (b < 0) return 'Next, the bakery!';
-    return 'Now to the station!';
+    if (b >= 0 && (a < 0 || b < a)) return railText('Apples first!', 'Najpierw jabłka!');
+    if (a < 0) return railText('Collect the apples!', 'Zabierz jabłka!');
+    if (b < 0) return railText('Next, the bakery!', 'Teraz do piekarni!');
+    return railText('Now to the station!', 'Teraz na stację!');
   }
   const left = level.birds.filter((id) => !check.route.includes(id)).length;
-  if (left === 0) return 'Now to the station!';
-  if (state.tool) return 'Tap to place or turn';
-  if (check.arrived) return 'Someone’s waiting!';
-  if (level.tunnels.length && !scene.track.tunnels.length) return 'Match the tunnels!';
-  if (level.bridges && !level.water.some((id) => state.pieces[id])) return 'Bridge the water!';
-  if (left === 1)
-    return level.birds.length === 1 ? 'Pick up the ' + mascot + '!' : 'One more ' + mascot + '!';
-  return 'Pick up the ' + { bunny: 'bunnies', puffin: 'puffins', fox: 'foxes' }[mascot] + '!';
+  if (left === 0) return railText('Now to the station!', 'Teraz na stację!');
+  if (state.tool) return railText('Tap to place or turn', 'Dotknij, by ułożyć lub obrócić');
+  if (check.arrived) return railText('Someone’s waiting!', 'Ktoś jeszcze czeka!');
+  if (level.tunnels.length && !scene.track.tunnels.length)
+    return railText('Match the tunnels!', 'Połącz takie same tunele!');
+  if (level.bridges && !level.water.some((id) => state.pieces[id]))
+    return railText('Bridge the water!', 'Zbuduj most!');
+  if (left === 1) {
+    if (level.birds.length === 1)
+      return railText(
+        'Pick up the ' + mascot + '!',
+        { bunny: 'Zabierz króliczka!', puffin: 'Zabierz maskonura!', fox: 'Zabierz liska!' }[mascot]
+      );
+    return railText(
+      'One more ' + mascot + '!',
+      'Jeszcze jeden ' + railNames.item(mascot).toLowerCase() + '!'
+    );
+  }
+  return railText(
+    'Pick up the ' + { bunny: 'bunnies', puffin: 'puffins', fox: 'foxes' }[mascot] + '!',
+    { bunny: 'Zabierz króliczki!', puffin: 'Zabierz maskonury!', fox: 'Zabierz liski!' }[mascot]
+  );
 }
 function message() {
   const { level, phase } = state;
-  const pic = (name) => '<img src="assets/' + name + '.webp" alt="' + name + '" />';
+  const pic = (name) => '<img src="assets/' + name + '.webp" alt="' + railNames.item(name) + '" />';
   let icons = '';
   if (phase === 'done') icons = pic('ticket');
   else if (level.cargo) {
@@ -93,14 +117,16 @@ function message() {
       ' → ' +
       pic('bakery') +
       '<span class="delivery"> → ' +
-      pic('bread') +
+      pic(state.delivery) +
       ' → ' +
       pic('station') +
       '</span>';
   } else if (level.bridges) {
     const left = level.bridges - level.water.filter((id) => state.pieces[id]).length;
     icons =
-      '<svg aria-label="Bridges left" viewBox="0 0 42 38"><path fill="#35b3cb" d="M1 27q6 5 10 0t10 0t10 0t10 0v7H1z"/><path fill="#bc6525" d="M2 25V10h38v15h-7a12 11 0 0 0-24 0z"/><path fill="#fdad3d" d="M0 7h42v6H0z"/></svg><b>' +
+      '<svg aria-label="' +
+      railText('Bridges left', 'Pozostałe mosty') +
+      '" viewBox="0 0 42 38"><path fill="#35b3cb" d="M1 27q6 5 10 0t10 0t10 0t10 0v7H1z"/><path fill="#bc6525" d="M2 25V10h38v15h-7a12 11 0 0 0-24 0z"/><path fill="#fdad3d" d="M0 7h42v6H0z"/></svg><b>' +
       left +
       '</b>';
   } else if (!level.second) icons = pic(state.mascot);
@@ -113,24 +139,32 @@ function message() {
 }
 function describeCells() {
   const { level, pieces, mascot } = state;
-  const labels = scene.tall ? ['Left', 'Up', 'Right', 'Down'] : ['Up', 'Right', 'Down', 'Left'];
+  const labels = railText(['Up', 'Right', 'Down', 'Left'], ['Góra', 'Prawo', 'Dół', 'Lewo']);
+  if (scene.tall) labels.unshift(labels.pop());
   Array.from($('lawn').children).forEach((el, id) => {
     const mask = pieces[id];
     let name = mask
       ? tracks.sides
           .map((side, i) => (mask & side ? labels[i] : ''))
           .filter(Boolean)
-          .join(' to ')
-      : 'Grass';
-    if (level.lakes.includes(id)) name = level.tunnels.length ? 'River' : 'Pond';
-    else if (level.rocks.includes(id)) name = 'Rock';
-    else if (level.water.includes(id)) name = mask ? 'Bridge, ' + name : 'Water';
-    else if (level.fixed[id]) name = mask === 15 ? 'Railway crossing' : 'Fixed, ' + name;
-    else if (level.tunnels[0]?.includes(id)) name = 'Star tunnel';
-    else if (level.tunnels[1]?.includes(id)) name = 'Moon tunnel';
+          .join(railText(' to ', ' – '))
+      : railText('Grass', 'Trawa');
+    if (level.lakes.includes(id))
+      name = level.tunnels.length ? railText('River', 'Rzeka') : railText('Pond', 'Staw');
+    else if (level.rocks.includes(id)) name = railText('Rock', 'Skała');
+    else if (level.water.includes(id))
+      name = mask ? railText('Bridge, ', 'Most, ') + name : railText('Water', 'Woda');
+    else if (level.fixed[id])
+      name =
+        mask === 15
+          ? railText('Railway crossing', 'Skrzyżowanie torów')
+          : railText('Fixed, ', 'Stały tor, ') + name;
+    else if (level.tunnels[0]?.includes(id)) name = railText('Star tunnel', 'Tunel z gwiazdką');
+    else if (level.tunnels[1]?.includes(id)) name = railText('Moon tunnel', 'Tunel z księżycem');
     else if (level.birds.includes(id))
-      name = (level.cargo ? (id === level.birds[0] ? 'Apples' : 'Bakery') : mascot) + ', ' + name;
-    el.setAttribute('aria-label', name + ', square ' + (id + 1));
+      name =
+        railNames.item(level.cargo ? (id === level.birds[0] ? 'apples' : 'bakery') : mascot) + ', ' + name;
+    el.setAttribute('aria-label', name + railText(', square ', ', pole ') + (id + 1));
     el.disabled = state.phase !== 'building';
   });
 }
@@ -143,6 +177,17 @@ function update() {
     railAudio.play('ready');
   }
   const building = state.phase === 'building';
+  if (building) {
+    const cue = railStory.guidance(state);
+    const canKeepBuilding = cue === 'station' || cue === 'bakery' || cue === 'turn';
+    if (cue !== state.cue || canKeepBuilding) {
+      state.cue = cue;
+      // Give a child already drawing towards the next stop time to finish.
+      const delay = canKeepBuilding || cue === 'ready' ? 1600 : state.hint ? 240 : 550;
+      if (cue) railAudio.speak(cue, delay);
+      else railAudio.cancelPrompt();
+    }
+  }
   $('tools').hidden = !building;
   $('finish').hidden = state.phase !== 'done';
   $('restart').hidden = !building;
@@ -160,6 +205,7 @@ function update() {
 }
 
 function leaveBoard() {
+  railAudio.quiet();
   cancelAnimationFrame(animation);
   controls.cancel();
   board.hidden = true;
@@ -178,6 +224,7 @@ function openIsland(item) {
   state.phase = 'island';
   railAudio.music('island');
   creative.open(save.tickets, openMap, item);
+  railAudio.speak('creative', 300);
 }
 function reset(index) {
   if (index > save.tickets || !tracks.levels[index]) return;
@@ -192,6 +239,9 @@ function reset(index) {
     level,
     pieces,
     mascot: journey.worlds[Math.floor(index / 10)].mascot,
+    delivery: railStory.delivery(index),
+    cue: undefined,
+    celebration: (index + Math.floor(index / 3)) % 3,
     phase: 'building',
     tool: null,
     showAfter: performance.now() + 3200,
@@ -207,8 +257,11 @@ function reset(index) {
   board.dataset.world = level.tunnels.length ? 'falls' : level.world;
   $('lawn').setAttribute(
     'aria-label',
-    journey.worlds[Math.floor(index / 10)].goal +
-      ' Draw from the train to the station. Tap pieces to turn them.'
+    railNames.world(Math.floor(index / 10)).goal +
+      railText(
+        ' Draw from the train to the station. Tap pieces to turn them.',
+        ' Narysuj tor od pociągu do stacji. Dotknij toru, żeby go obrócić.'
+      )
   );
   $('number').textContent = index + 1;
   $('lawn').replaceChildren(
@@ -227,11 +280,13 @@ function reset(index) {
   railAudio.music(level.world);
   scene.resize(level);
   update();
+  if (!state.cue) railAudio.speak(railStory.opening(state), 250);
   animation = requestAnimationFrame(frame);
 }
 
 function edit(pieces, sound = 'place') {
   if (pieces.every((p, i) => state.pieces[i] === p)) return;
+  if (notice) railAudio.cancelPrompt();
   moves.push(state.pieces);
   if (moves.length > 120) moves.shift();
   if (state.level.water.some((id) => pieces[id] && !state.pieces[id])) sound = 'bridge';
@@ -267,8 +322,9 @@ function prize() {
   const paint = $('prize').querySelector('canvas');
   $('prize').hidden = !state.reward;
   if (!state.reward) return;
-  const [item, name] = state.reward;
-  $('prize').setAttribute('aria-label', 'Open ' + name);
+  const [item] = state.reward;
+  const name = railNames.reward(state.reward);
+  $('prize').setAttribute('aria-label', railText('Open ' + name, 'Otwórz nagrodę. ' + name));
   $('prize').onclick = state.index === 29 ? () => reset(30) : () => openIsland(item);
   const engine = ['blue', 'gold', 'green'].includes(item);
   icon.hidden = engine;
@@ -288,13 +344,17 @@ function arrive(now) {
     state.reward = journey.rewards[save.tickets];
   }
   prize();
-  $('next').querySelector('span').textContent = onLastPuzzle() ? 'World map' : 'Next puzzle';
-  railAudio.play('arrive');
+  $('next').querySelector('span').textContent = onLastPuzzle()
+    ? railText('World map', 'Mapa')
+    : railText('Next puzzle', 'Kolejna trasa');
+  state.arrivedAt = now;
+  railAudio.play('arrive', state.celebration);
+  railAudio.speak(railStory.arrival(state), 350);
   if (state.first)
     setTimeout(() => {
-      if (state.phase === 'done') railAudio.play('ticket');
+      if (state.phase === 'done' && state.arrivedAt === now) railAudio.play('ticket');
     }, 1000);
-  scene.burst(-1, now, 32);
+  scene.celebrate(state, now);
   update();
 }
 function onLastPuzzle() {
@@ -302,6 +362,8 @@ function onLastPuzzle() {
 }
 function ride() {
   if (!state.check.ready || state.phase === 'riding') return;
+  railAudio.quiet({ departing: true });
+  if (state.phase === 'done') state.celebration = (state.celebration + 1) % 3;
   controls.cancel();
   state.phase = 'riding';
   state.progress = state.blueProgress = 0;
@@ -310,6 +372,7 @@ function ride() {
   chug = 0;
   state.tunnel = 0;
   railAudio.play('whistle');
+  if (state.celebration === 0) railAudio.speak(state.index % 2 ? 'toot' : 'aboard', 600);
   update();
 }
 function travel(now) {
@@ -346,7 +409,12 @@ function travel(now) {
     if (!state.boarded.has(id) && distance >= track.stops[id] - 0.32) {
       state.boarded.set(id, now);
       scene.burst(id, now);
-      railAudio.play('pickup');
+      if (state.level.cargo && state.boarded.size === 2) {
+        railAudio.play('oven');
+        railAudio.speak(state.delivery, 240);
+      } else {
+        railAudio.play('pickup', state.boarded.size - 1);
+      }
       message();
     }
   }
@@ -371,6 +439,11 @@ function layout() {
   describeCells();
 }
 function init() {
+  languagePicker(() => {
+    persist();
+    openMap();
+    railAudio.play('place');
+  });
   railAudio.setEnabled(save.sound);
   $('audio').setAttribute('aria-pressed', String(save.sound));
   $('audio').onclick = () => {

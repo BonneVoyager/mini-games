@@ -159,7 +159,9 @@ const creative = (() => {
     try {
       localStorage.setItem(key, JSON.stringify({ cells, color }));
     } catch {
-      say('Keep this tab open to keep your island.');
+      say(
+        railText('Keep this tab open to keep your island.', 'Zostaw tę kartę otwartą, żeby zachować wyspę.')
+      );
     }
   }
   function load() {
@@ -188,7 +190,12 @@ const creative = (() => {
     const c = button.querySelector('canvas').getContext('2d');
     c.clearRect(0, 0, 180, 180);
     trainSprites.draw(c, 'engine', 90, 127, 0, 156, color);
-    button.title = 'Train color · ' + color;
+    const train = railNames.item(color);
+    button.title = railText('Train color · ' + color, train);
+    button.setAttribute(
+      'aria-label',
+      railText('Change train color · ' + color, 'Zmień kolor pociągu. ' + train)
+    );
   }
   function select(kind) {
     lastHover = undefined;
@@ -208,10 +215,13 @@ const creative = (() => {
           '<svg viewBox="0 0 48 48"><path d="M12 19V14A12 12 0 0 1 36 14v5h2a5 5 0 0 1 5 5v17a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5V24a5 5 0 0 1 5-5ZM18 19H30V14A6 6 0 0 0 18 14Z"/><text x="24" y="39" font-size="19" text-anchor="middle" fill="white">' +
           required +
           '</text></svg>';
-        button.title = 'Unlock ' + toy + ' at ' + required + ' tickets';
+        button.title = railText(
+          'Unlock ' + toy + ' at ' + required + ' tickets',
+          railNames.item(toy) + '. Odblokujesz po zdobyciu ' + required + ' biletów.'
+        );
       } else {
         button.replaceChildren(art[toy].cloneNode());
-        button.title = toy[0].toUpperCase() + toy.slice(1);
+        button.title = railNames.item(toy);
       }
       button.setAttribute('aria-label', button.title);
     });
@@ -527,7 +537,8 @@ const creative = (() => {
     if (!lines.length) {
       railAudio.play('rock');
       select('rail');
-      say('Draw a track for your train!');
+      say(railText('Draw a track for your train!', 'Narysuj tor dla pociągu!'));
+      railAudio.speak('draw');
       return;
     }
     playing = !playing;
@@ -538,7 +549,10 @@ const creative = (() => {
   }
   function controls() {
     const play = find('run');
-    play.setAttribute('aria-label', playing ? 'Stop trains' : 'Start trains');
+    play.setAttribute(
+      'aria-label',
+      playing ? railText('Stop trains', 'Zatrzymaj pociągi') : railText('Start trains', 'Uruchom pociągi')
+    );
     play.children[0].toggleAttribute('hidden', playing);
     play.children[1].toggleAttribute('hidden', !playing);
     find('tray').hidden = find('undo').hidden = section.querySelector('[data-toy=erase]').hidden = playing;

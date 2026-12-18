@@ -13,9 +13,16 @@ const scene = (() => {
     'station',
     'bunny',
     'fox',
+    'bunnyHappy',
+    'foxHappy',
+    'puffinHappy',
     'apples',
     'bakery',
     'bread',
+    'pie',
+    'bun',
+    'muffin',
+    'snowman',
     'moon',
     'star',
     'moon-side',
@@ -37,6 +44,8 @@ const scene = (() => {
       : { x: left + x * unit, y: top + y * step, angle };
   }
   const center = (id) => point((id % level.cols) + 0.5, Math.floor(id / level.cols) + 0.5);
+  const friends = railFriends(ctx, art, decal, center, calm);
+  const arrivals = railArrivals(ctx, art, decal, center, calm);
   function locate(x, y) {
     const u = Math.floor((x - left) / unit),
       v = Math.floor((y - top) / step);
@@ -299,9 +308,20 @@ const scene = (() => {
     station(c, level);
     if (level.second) station(c, level.second);
   }
-  function burst(id, now, count = 12) {
+  function burst(id, now) {
+    scatter(center(id), now, 0, 12);
+  }
+  function celebrate(state, now) {
+    scatter(platform(), now, state.celebration, state.celebration === 1 ? 14 : 22);
+    if (level.second) scatter(platform(level.second), now, 0, 16);
+  }
+  const colors = [
+    ['#fffce7', '#ffcf33', '#fc8927'],
+    ['#ff4c61', '#ffc2b3', '#ff8b38'],
+    ['#f54384', '#ffd055', '#2bc7cf']
+  ];
+  function scatter(p, now, shape, count) {
     if (calm.matches) return;
-    const p = id === -1 ? platform() : center(id);
     for (let i = 0; i < count; i++) {
       const a = i * 2.4,
         r = Math.random() * 0.7 + 0.4;
@@ -309,13 +329,15 @@ const scene = (() => {
         x: p.x,
         y: p.y,
         t: now,
-        dx: Math.cos(a) * r,
-        dy: Math.sin(a) * r - 1.3,
-        color: ['#fffce7', '#ffcf33', '#fc8927'][i % 3]
+        dx: Math.cos(a) * r * (shape === 1 ? 1.9 : 1.4),
+        dy: Math.sin(a) * r - 1.6,
+        shape,
+        color: colors[shape][i % 3]
       });
     }
   }
   function sparkles(now) {
+    if (calm.matches) sparks.length = 0;
     for (let i = sparks.length - 1; i >= 0; i--) {
       const p = sparks[i],
         t = (now - p.t) / 850;
@@ -325,13 +347,22 @@ const scene = (() => {
       }
       ctx.save();
       ctx.translate(p.x + unit * t * p.dx, p.y + unit * (t * p.dy + t * t * 0.85));
-      ctx.rotate(t * 4);
-      ctx.scale(unit * (1 - t) * 0.07, unit * (1 - t) * 0.07);
+      ctx.rotate(p.shape === 1 ? p.dx * 0.42 : t * 5);
+      const size = unit * (1 - t) * (p.shape === 1 ? 0.09 : 0.077);
+      ctx.scale(size, size);
       ctx.beginPath();
-      for (let j = 0; j < 8; j++) {
-        const a = (j * Math.PI) / 4,
-          r = j % 2 ? 0.39 : 1;
-        ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      if (p.shape === 1) {
+        ctx.moveTo(0, 0.9);
+        ctx.bezierCurveTo(-2, -0.5, -0.55, -1.6, 0, -0.48);
+        ctx.bezierCurveTo(0.55, -1.6, 2, -0.5, 0, 0.9);
+      } else if (p.shape === 2) {
+        ctx.roundRect(-0.49, -1, 0.98, 2, 0.22);
+      } else {
+        for (let j = 0; j < 8; j++) {
+          const a = (j * Math.PI) / 4,
+            r = j % 2 ? 0.39 : 1;
+          ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
       }
       ctx.fillStyle = p.color;
       ctx.fill();
@@ -345,12 +376,11 @@ const scene = (() => {
     const jump =
       visit === undefined ? 0 : calm.matches || state.phase === 'done' ? 1 : Math.min(1, (now - visit) / 400);
     if (jump === 1) return;
-    const bounce = calm.matches ? 0 : Math.sin(now * 0.004 + id);
     const r = (laid ? 0.208 : 0.443) * step;
     const x = p.x + (laid ? 0.246 * unit : 0),
-      y = p.y - (laid ? 0.246 * step : 0) - Math.sin(jump * Math.PI) * step * 0.46;
+      y = p.y - (laid ? 0.246 * step : 0);
     ctx.save();
-    ctx.globalAlpha = 1 - jump;
+    ctx.globalAlpha = Math.max(0, 1 - jump * 3);
     ctx.beginPath();
     ctx.arc(x, y, r, 0, 2 * Math.PI);
     ctx.shadowColor = '#ffa900';
@@ -364,8 +394,14 @@ const scene = (() => {
     ctx.strokeStyle = '#fff9ab';
     ctx.stroke();
     ctx.shadowColor = 'transparent';
-    const sprite = level.cargo ? (id === level.birds[0] ? 'apples' : 'bakery') : state.mascot;
-    decal(ctx, art[sprite], x, y + step * (bounce * 0.018 - 0.022), r * 2.15, flip && !level.cargo);
+    if (level.cargo && visit === undefined) {
+      const sprite = id === level.birds[0] ? 'apples' : 'bakery';
+      const bounce = calm.matches ? 0 : Math.sin(now * 0.004 + id);
+      decal(ctx, art[sprite], x, y + step * (bounce * 0.018 - 0.022), r * 2.15);
+    } else if (visit === undefined) {
+      const distance = track.stops[id] - track.begin - state.progress * (track.end - track.begin);
+      friends.wait(state, id, x, y - step * 0.022, r * 2.15, flip, now, distance);
+    }
     if (
       laid &&
       state.check.route.includes(id) &&
@@ -449,17 +485,13 @@ const scene = (() => {
     ctx.globalAlpha = coach.alpha;
     trainSprites.draw(ctx, 'coach', coach.x, coach.y, coach.angle, unit * size * 0.73, color);
     if (level.second) badge(ctx, coach.x, coach.y - 0.29 * size * unit, color === 'red', 0.17 * size);
-    if (level.cargo && state.boarded.size && state.phase === 'riding') {
-      decal(
-        ctx,
-        state.boarded.size === 1 ? art.apples : art.bread,
-        coach.x,
-        coach.y - 0.49 * unit,
-        unit * 0.44
-      );
-    }
     ctx.globalAlpha = engine.alpha;
     trainSprites.draw(ctx, 'engine', engine.x, engine.y, engine.angle, unit * size, color);
+    if (state.boarded.size && state.phase === 'riding') {
+      ctx.globalAlpha = coach.alpha;
+      if (level.cargo) arrivals.cargo(state, coach, unit, now);
+      else friends.ride(state, coach, unit * size * 0.73, unit, now);
+    }
     ctx.restore();
     if (engine.alpha < 0.8) return;
     const chimney = trainSprites.chimney(engine.x, engine.y, engine.angle, unit * size);
@@ -542,19 +574,16 @@ const scene = (() => {
     ctx.scale(pixel, pixel);
     if (state.phase === 'building') guide(state, now);
     level.birds.forEach((id, i) => passenger(id, i % 2 === 1, state, now));
+    if (state.phase === 'done') sparkles(now);
     if (second) cars(state, now, second, state.blueProgress, 'blue');
     cars(state, now, track, state.progress, 'red');
     smoke(now);
     if (state.phase === 'done') {
       const p = platform();
-      const guests = level.cargo ? ['bread'] : level.birds.map(() => state.mascot);
-      guests.forEach((name, i) => {
-        const x = p.x + (i - (guests.length - 1) / 2) * unit * 0.38;
-        const wave = calm.matches ? 0 : Math.sin(now * 0.006 + i) * 0.022;
-        decal(ctx, art[name], x, p.y + (0.53 + wave) * unit, unit * 0.5, i > 0);
-      });
-    }
-    sparkles(now);
+      if (level.second && !tall) p.x -= 0.65 * unit;
+      arrivals.welcome(state, p, unit, now);
+      if (level.second) arrivals.welcome(state, platform(level.second), unit, now, true);
+    } else sparkles(now);
     if (
       state.phase === 'building' &&
       !state.pieces.some((mask, id) => mask && !level.fixed[id]) &&
@@ -571,6 +600,7 @@ const scene = (() => {
     rebuild,
     draw,
     burst,
+    celebrate,
     trainAt,
     get second() {
       return second;

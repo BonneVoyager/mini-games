@@ -41,7 +41,8 @@ const journey = (() => {
     const board = data?.board;
     const keep =
       board?.index === tickets && tracks.levels[tickets] && valid(board.pieces, tracks.levels[tickets]);
-    return { tickets, sound: data?.sound !== false, board: keep ? board : null };
+    const lang = data?.lang === 'pl' ? 'pl' : 'en';
+    return { tickets, sound: data?.sound !== false, lang, board: keep ? board : null };
   }
   function complete(save, index) {
     if (index !== save.tickets || !tracks.levels[index]) return false;

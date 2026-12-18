@@ -28,21 +28,21 @@ const controls = (() => {
     return id === level.end || id === level.second?.end ? E : W;
   }
 
-  function explain(id, text) {
+  function explain(id, cue) {
     if (gesture) {
       gesture.dragged = true;
       if (gesture.blocked === id) return;
       gesture.blocked = id;
     }
     railAudio.play('rock');
-    say(text);
+    say(cue);
   }
   function obstacle(id) {
     const { level } = state;
-    if (level.lakes.includes(id)) return explain(id, 'Go around the water!');
-    if (level.rocks.includes(id)) return explain(id, 'Go around the rocks!');
-    if (level.fixed[id]) return explain(id, 'Follow the fixed rails!');
-    explain(id, 'Join the matching tunnels!');
+    if (level.lakes.includes(id)) return explain(id, 'lake');
+    if (level.rocks.includes(id)) return explain(id, 'rock');
+    if (level.fixed[id]) return explain(id, 'fixed');
+    explain(id, 'match');
   }
   function overBudget(pieces) {
     const { water, bridges } = state.level;
@@ -80,7 +80,7 @@ const controls = (() => {
       const entry = (!kind && !old && bend(id, pieces)) || incoming(id);
       pieces[id] = tracks.fit(id, entry, kind, pieces, level);
     }
-    if (overBudget(pieces)) return explain(id, 'Tap a bridge to reuse it!');
+    if (overBudget(pieces)) return explain(id, 'reuse');
     edit(pieces, !pieces[id] ? 'undo' : old ? 'rotate' : 'place');
   }
 
@@ -140,7 +140,7 @@ const controls = (() => {
     let entry = prev.into;
     if (line.length === 1 && !isStart(prev.id) && (fixed || bridge || out === entry)) entry = back(out);
     if (fixed && (!(fixed & out) || out !== back(entry))) return obstacle(prev.id);
-    if (bridge && out !== back(entry)) return explain(id, 'Bridges go straight!');
+    if (bridge && out !== back(entry)) return explain(id, 'straight');
     if (!exit && !fixed) pieces[prev.id] = entry | out;
 
     const into = exit ? N : back(out);
@@ -148,7 +148,7 @@ const controls = (() => {
     if (!entrance && !level.fixed[id]) {
       pieces[id] = isStart(id) ? into | W : tracks.fit(id, into, null, pieces, level);
     }
-    if (overBudget(pieces)) return explain(id, 'Tap a bridge to reuse it!');
+    if (overBudget(pieces)) return explain(id, 'reuse');
     line.push({ id, into, pieces });
     g.dragged = true;
     g.blocked = null;
@@ -199,7 +199,7 @@ const controls = (() => {
         else {
           state.showAfter = performance.now() + 200;
           railAudio.play('whistle');
-          say('Draw from the train!');
+          say('draw');
         }
       } else tap(first);
     }

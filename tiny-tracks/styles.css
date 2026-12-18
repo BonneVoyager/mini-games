@@ -3,6 +3,12 @@
   font-weight: 600;
   src: url('vendor/fredoka/fredoka-latin-600-normal.woff2') format('woff2');
 }
+@font-face {
+  font-family: Fredoka;
+  font-weight: 600;
+  src: url('vendor/fredoka/polish-600.woff2') format('woff2');
+  unicode-range: U+0104-0107, U+0118-0119, U+0141-0144, U+015A-015B, U+0179-017C;
+}
 * {
   box-sizing: border-box;
   touch-action: none;
@@ -352,7 +358,7 @@ main[data-world='falls'] {
   object-fit: contain;
   filter: drop-shadow(0 0.08em 0.06em #81420638);
 }
-#stops img[alt='ticket'] {
+#stops img[src$='/ticket.webp'] {
   animation: pop 0.46s;
 }
 #stops svg {
@@ -541,6 +547,9 @@ main[data-world='falls'] {
   left: 39%;
   bottom: 59%;
 }
+#bay:lang(pl) {
+  font-size: 0.87em;
+}
 #autumn {
   left: 71.6%;
   bottom: 47.5%;
@@ -551,10 +560,35 @@ main[data-world='falls'] {
 }
 #snow,
 #tickets,
+#language,
 #locked {
   position: absolute;
   top: var(--top);
   font-size: clamp(17px, 4.4vmin, 54px);
+}
+#language {
+  display: flex;
+  right: calc(max(env(safe-area-inset-right), 2.7vmin) + var(--round) + 1.55vmin);
+  height: var(--round);
+  padding: 0.32vmin;
+  background: linear-gradient(#fffdf1, #ffecbe);
+  border: 0.38vmin solid #fff9e6;
+  border-radius: 999px;
+  box-shadow:
+    0 0.59vmin #c58436,
+    0 0.85vmin 1.4vmin #61331166;
+  font-size: clamp(16px, 3.65vmin, 34px);
+}
+#language button {
+  width: max(42px, 1.15 * var(--round));
+  border-radius: 999px;
+  background: transparent;
+}
+#language button[aria-pressed='true'] {
+  background: linear-gradient(#179c92, #057570);
+  color: white;
+  box-shadow: inset 0 -0.12em #055b59;
+  text-shadow: 0 0.08em #055b59;
 }
 #tickets {
   left: var(--edge);
@@ -615,6 +649,8 @@ main[data-world='falls'] {
     left: 45%;
     bottom: 6.4%;
   }
+}
+@media (max-aspect-ratio: 117/100), (max-width: 470px) {
   #snow {
     top: calc(var(--top) + var(--round) + 2.4vmin);
     left: auto;
@@ -711,7 +747,7 @@ h1 {
 #levels button:focus:not(:focus-visible) {
   outline: none;
 }
-@media (max-height: 500px) and (orientation: landscape) {
+@media (max-height: 500px) and (min-aspect-ratio: 117/100) {
   #routes {
     width: min(93vw, 116vh);
     padding: 3vmin 4vmin 4vmin;
@@ -838,7 +874,7 @@ h1 {
     0 1.16vmin #006b4b,
     0 1.7vmin 2vmin #28350580;
 }
-#island-dock #island-run[aria-label='Stop trains'] {
+#island-dock:has(#island-tray[hidden]) #island-run {
   background: linear-gradient(#ffad4d, #ee583a);
   box-shadow:
     inset 0 0.38vmin 0.3vmin #fff5ac,

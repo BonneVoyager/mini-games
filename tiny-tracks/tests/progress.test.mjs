@@ -8,6 +8,16 @@ const { journey, tracks } = runInNewContext(
   ['levels', 'rules', 'progress'].map(source).join('\n') + '\n({journey,tracks})'
 );
 
+test('language uses English for old saves and preserves a muted, unfinished journey', () => {
+  const board = { index: 4, pieces: journey.blank(tracks.levels[4]) };
+  const old = { tickets: 4, board, sound: false };
+  assert.equal(journey.restore(null).lang, 'en');
+  assert.equal(journey.restore(old).lang, 'en');
+  assert.equal(journey.restore({ ...old, lang: 'unknown' }).lang, 'en');
+  const polish = { ...old, lang: 'pl' };
+  assert.deepEqual({ ...journey.restore(polish) }, polish);
+});
+
 test('only the next unfinished puzzle earns a ticket, including Snowbell Junction', () => {
   let progress = journey.restore(null);
   assert.equal(progress.sound, true);

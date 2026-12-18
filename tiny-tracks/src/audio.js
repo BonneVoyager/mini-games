@@ -1,7 +1,7 @@
 'use strict';
 
 const railAudio = (() => {
-  let context, output, steam;
+  let context, mix, output, narrator, steam;
   let enabled = true;
   let downbeat = false;
   let score, band, instruments, timer, step, due;
@@ -11,8 +11,11 @@ const railAudio = (() => {
     if (!context) {
       try {
         context = new (window.AudioContext || window.webkitAudioContext)();
+        mix = context.createGain();
+        mix.connect(context.destination);
         output = context.createGain();
-        output.connect(context.destination);
+        output.connect(mix);
+        narrator = createNarrator(context, mix, output, () => railText(railClips, railClipsPL));
         steam = context.createBuffer(1, context.sampleRate, context.sampleRate);
         const samples = steam.getChannelData(0);
         for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
@@ -39,8 +42,14 @@ const railAudio = (() => {
   }
 
   function fade() {
-    output.gain.setTargetAtTime(enabled && !document.hidden ? 1 : 0, context.currentTime, 0.015);
+    const audible = enabled && !document.hidden;
+    if (!audible) narrator.stop();
+    mix.gain.setTargetAtTime(audible ? 1 : 0, context.currentTime, 0.015);
     schedule();
+  }
+
+  function speak(cue, delay) {
+    if (enabled && !document.hidden) narrator?.speak(cue, delay);
   }
 
   function strike(source, start, volume, length, attack, filter, hold = 0, bus = output) {
@@ -284,7 +293,7 @@ const railAudio = (() => {
     timer = setTimeout(schedule, 150);
   }
 
-  function play(name) {
+  function play(name, variation = 0) {
     if (!enabled || !context || document.hidden) return;
     const now = context.currentTime;
 
@@ -350,10 +359,28 @@ const railAudio = (() => {
         bells([392, 523, 659, 784], 0.1);
         break;
       case 'pickup':
-        bells([784, 1047], 0.092);
+        bells(
+          [
+            [784, 1047],
+            [880, 1175],
+            [988, 1319]
+          ][variation],
+          0.092
+        );
+        break;
+      case 'oven':
+        bells([659, 988, 1319], 0.085);
+        puff(0.09, 2300, 0.065, 0.48);
         break;
       case 'arrive':
-        bells([523, 659, 784, 1047, 988, 1175, 1047], 0.14);
+        bells(
+          [
+            [523, 659, 784, 1047, 988, 1175, 1047],
+            [784, 659, 523, 784, 1047],
+            [659, 784, 880, 784, 1047, 1319]
+          ][variation],
+          0.14
+        );
         break;
       case 'whistle':
         downbeat = false;
@@ -379,6 +406,9 @@ const railAudio = (() => {
     unlock,
     toggle,
     play,
+    speak,
+    quiet: (options) => narrator?.stop(options),
+    cancelPrompt: () => narrator?.cancelPending(),
     music,
     setEnabled,
     get enabled() {

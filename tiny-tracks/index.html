@@ -43,7 +43,7 @@
         />
       </symbol>
     </svg>
-    <section id="world" aria-label="Tiny Tracks world map">
+    <section id="world" aria-label="Tiny Tracks world map" data-pl="Mapa Tiny Tracks">
       <div id="land">
         <canvas id="express" aria-hidden="true"></canvas>
         <button class="stop" id="clover"><span>Clover Valley</span></button>
@@ -51,8 +51,14 @@
         <button class="stop" id="autumn"><span>Autumn Forest</span></button>
         <button class="stop" id="workshop"><span>Creative Island</span></button>
       </div>
-      <div id="tickets"><img src="assets/ticket.webp" alt="Golden tickets" /><span></span></div>
-      <button id="snow" hidden><img src="assets/snowman.webp" alt="" />Snowbell Junction</button>
+      <div id="tickets">
+        <img src="assets/ticket.webp" alt="Golden tickets" data-pl="Złote bilety" /><span></span>
+      </div>
+      <div id="language" role="group" aria-label="Language" data-pl="Język">
+        <button lang="en" aria-label="English" title="English" aria-pressed="true">EN</button>
+        <button lang="pl" aria-label="Polski" title="Polski" aria-pressed="false">PL</button>
+      </div>
+      <button id="snow" hidden><img src="assets/snowman.webp" alt="" /><span>Snowbell Junction</span></button>
       <output id="locked" aria-live="polite" hidden></output>
     </section>
     <main hidden>
@@ -63,30 +69,48 @@
         aria-label="Draw a track from the train to the station. Tap pieces to turn them."
       ></div>
       <header>
-        <button id="map" aria-label="World map" title="World map">
+        <button id="map" aria-label="World map" data-pl="Mapa" title="World map">
           <svg><use href="#map-icon" /></svg>
         </button>
-        <button id="restart" aria-label="Clear tracks" title="Clear tracks">
+        <button id="restart" aria-label="Clear tracks" data-pl="Usuń tory" title="Clear tracks">
           <svg><use href="#reset-icon" /></svg>
         </button>
         <div id="mission">
           <span id="number"></span><span id="stops"></span><output id="message" aria-live="polite"></output>
         </div>
-        <button id="hint" aria-label="Show a hint" title="Show the next piece">
+        <button
+          id="hint"
+          aria-label="Show a hint"
+          data-pl="Pokaż podpowiedź"
+          title="Show the next piece"
+          data-pl-title="Pokaż kolejny tor"
+        >
           <svg><use href="#bulb" /></svg>
         </button>
       </header>
-      <div id="tools" role="group" aria-label="Build tracks">
-        <button id="straight" aria-label="Straight track" aria-pressed="false" title="Straight track">
+      <div id="tools" role="group" aria-label="Build tracks" data-pl="Buduj tory">
+        <button
+          id="straight"
+          aria-label="Straight track"
+          data-pl="Prosty tor"
+          aria-pressed="false"
+          title="Straight track"
+        >
           <canvas width="210" height="210"></canvas>
         </button>
-        <button id="curve" aria-label="Curved track" aria-pressed="false" title="Curved track">
+        <button
+          id="curve"
+          aria-label="Curved track"
+          data-pl="Zakręt"
+          aria-pressed="false"
+          title="Curved track"
+        >
           <canvas width="210" height="210"></canvas>
         </button>
-        <button id="go" aria-label="Start the train" title="Start the train" hidden>
+        <button id="go" aria-label="Start the train" data-pl="Uruchom pociąg" title="Start the train" hidden>
           <svg><use href="#play" /></svg>
         </button>
-        <button id="undo" aria-label="Undo" title="Undo">
+        <button id="undo" aria-label="Undo" data-pl="Cofnij" title="Undo">
           <svg><use href="#back" /></svg>
         </button>
       </div>
@@ -94,7 +118,7 @@
         <button id="prize" hidden>
           <canvas width="160" height="160" hidden></canvas><img alt="" hidden />
         </button>
-        <button id="replay" aria-label="Ride again" title="Ride again">
+        <button id="replay" aria-label="Ride again" data-pl="Jedź jeszcze raz" title="Ride again">
           <svg><use href="#reset-icon" /></svg>
         </button>
         <button id="next">
@@ -103,7 +127,7 @@
       </div>
     </main>
     <dialog id="routes" aria-labelledby="heading">
-      <button id="close" aria-label="Close">
+      <button id="close" aria-label="Close" data-pl="Zamknij">
         <svg viewBox="0 0 48 48">
           <path
             d="M9 9l30 30M9 39 39 9"
@@ -120,28 +144,33 @@
       <p id="subtitle"></p>
       <div id="levels"></div>
     </dialog>
-    <section id="creative" hidden aria-label="Creative Island">
+    <section id="creative" hidden aria-label="Creative Island" data-pl="Wyspa Pomysłów">
       <canvas
         id="island-yard"
         tabindex="0"
         aria-label="Build your island. Draw a railway or tap to place a toy. Use arrows to move and space to place."
+        data-pl="Zbuduj swoją wyspę. Narysuj tor lub dotknij pola, żeby postawić zabawkę. Strzałkami wybierasz pole, spacją stawiasz zabawkę."
       ></canvas>
-      <button id="island-map" aria-label="World map">
+      <button id="island-map" aria-label="World map" data-pl="Mapa">
         <svg><use href="#map-icon" /></svg>
       </button>
-      <button id="island-color" aria-label="Change train color" hidden>
+      <button id="island-color" aria-label="Change train color" data-pl="Zmień kolor pociągu" hidden>
         <canvas width="180" height="180"></canvas>
       </button>
       <output id="island-message" hidden></output>
       <div id="island-dock">
-        <div id="island-tray" role="group" aria-label="Island toys">
-          <button data-toy="rail" aria-label="Draw tracks or tap to turn">
+        <div id="island-tray" role="group" aria-label="Island toys" data-pl="Zabawki na wyspie">
+          <button
+            data-toy="rail"
+            aria-label="Draw tracks or tap to turn"
+            data-pl="Narysuj tor lub dotknij go, żeby obrócić"
+          >
             <canvas width="156" height="156"></canvas>
           </button>
           <button data-slot="0"></button>
           <button data-slot="1"></button>
           <button data-slot="2"></button>
-          <button id="island-more" aria-label="More toys">
+          <button id="island-more" aria-label="More toys" data-pl="Więcej zabawek">
             <svg viewBox="0 0 48 48" fill="none">
               <path
                 d="M8 9l14 15L8 39m18-30 14 15-14 15"
@@ -155,33 +184,40 @@
           </button>
         </div>
         <div id="island-actions">
-          <button data-toy="erase" aria-label="Eraser">
+          <button data-toy="erase" aria-label="Eraser" data-pl="Gumka">
             <svg viewBox="0 0 48 48" stroke="#075858" stroke-width="3.5" stroke-linejoin="round">
               <path fill="#fa8287" d="M4 28 26 6q3-3 6 0l11 11q3 3 0 6L23 43H13L4 34q-3-3 0-6Z" />
               <path fill="#fffdf5" d="m4 28 10-10 17 17-8 8H13L4 34q-3-3 0-6Z" />
               <path d="M20 43h24" />
             </svg>
           </button>
-          <button id="island-undo" aria-label="Undo">
+          <button id="island-undo" aria-label="Undo" data-pl="Cofnij">
             <svg><use href="#back" /></svg>
           </button>
-          <button id="island-run" aria-label="Start trains">
+          <button id="island-run" aria-label="Start trains" data-pl="Uruchom pociągi">
             <svg><use href="#play" /></svg>
             <svg viewBox="0 0 48 48" hidden><rect x="7" y="7" width="34" height="34" rx="8" /></svg>
           </button>
         </div>
       </div>
     </section>
-    <button id="audio" aria-pressed="true" aria-label="Sound" title="Sound">
+    <button id="audio" aria-pressed="true" aria-label="Sound" data-pl="Dźwięk" title="Sound">
       <svg><use href="#sound-icon" /></svg>
     </button>
     <script src="src/levels.js"></script>
     <script src="src/rules.js"></script>
     <script src="src/progress.js"></script>
+    <script src="src/language.js"></script>
+    <script src="src/story.js"></script>
     <script src="src/music.js"></script>
+    <script src="assets/voice.js"></script>
+    <script src="assets/voice-pl.js"></script>
+    <script src="src/narrator.js"></script>
     <script src="src/audio.js"></script>
     <script src="src/train.js"></script>
     <script src="src/railway.js"></script>
+    <script src="src/friends.js"></script>
+    <script src="src/arrivals.js"></script>
     <script src="src/scene.js"></script>
     <script src="src/creative.js"></script>
     <script src="src/map-water.js"></script>

@@ -160,16 +160,19 @@ const worldMap = (() => {
   function explain(min) {
     clearTimeout(timeout);
     status.hidden = false;
-    status.textContent = 'Collect ' + min + ' tickets to unlock!';
+    status.textContent = railText(
+      'Collect ' + min + ' tickets to unlock!',
+      'Zbierz ' + min + (min === 3 ? ' bilety!' : ' biletów!')
+    );
     railAudio.play('rock');
     timeout = setTimeout(() => (status.hidden = true), 2300);
   }
   function choose(i, tickets, play) {
     lastStop = i;
-    const world = journey.worlds[i];
+    const world = railNames.world(i);
     railAudio.play('place');
     document.getElementById('heading').textContent = world.name;
-    document.getElementById('mascot').src = 'assets/' + world.mascot + '.webp';
+    document.getElementById('mascot').src = 'assets/' + journey.worlds[i].mascot + '.webp';
     const subtitle = document.getElementById('subtitle');
     subtitle.textContent = world.goal;
     routes.replaceChildren();
@@ -181,7 +184,10 @@ const worldMap = (() => {
       btn.textContent = String(index + 1);
       btn.setAttribute(
         'aria-label',
-        'Puzzle ' + (index + 1) + (locked ? ', locked' : done ? ', completed' : '')
+        railText(
+          'Puzzle ' + (index + 1) + (locked ? ', locked' : done ? ', completed' : ''),
+          'Trasa ' + (index + 1) + (locked ? ', zamknięta' : done ? ', ukończona' : '')
+        )
       );
       if (locked || done) {
         const icon = new Image();
@@ -193,7 +199,10 @@ const worldMap = (() => {
       if (!done && !locked) btn.setAttribute('aria-current', 'true');
       btn.onclick = () => {
         if (locked) {
-          subtitle.textContent = 'Finish puzzle ' + (tickets + 1) + ' first!';
+          subtitle.textContent = railText(
+            'Finish puzzle ' + (tickets + 1) + ' first!',
+            'Najpierw ukończ trasę ' + (tickets + 1) + '!'
+          );
           railAudio.play('rock');
         } else {
           dialog.close();
@@ -217,11 +226,14 @@ const worldMap = (() => {
       const current = tickets < 30 && i === Math.floor(tickets / 10);
       btn.setAttribute('aria-current', String(current));
       const label = btn.querySelector('span');
-      label.querySelector('img,svg')?.remove();
-      if (locked) label.insertAdjacentHTML('beforeend', '<img src="assets/lock.webp" alt="Locked" />');
-      else if (current) label.insertAdjacentHTML('beforeend', '<svg><use href="#play"/></svg>');
-      else if (i !== 3)
-        label.insertAdjacentHTML('beforeend', '<img src="assets/ticket.webp" alt="Complete" />');
+      label.textContent = i === 3 ? railNames.reward(journey.rewards[3]) : railNames.world(i).name;
+      if (current) label.insertAdjacentHTML('beforeend', '<svg><use href="#play"/></svg>');
+      else if (locked || i !== 3) {
+        const icon = new Image();
+        icon.src = locked ? 'assets/lock.webp' : 'assets/ticket.webp';
+        icon.alt = locked ? railText('Locked', 'Zamknięte') : railText('Complete', 'Ukończone');
+        label.append(icon);
+      }
       btn.onclick = () => {
         if (locked) return explain(min);
         status.hidden = true;
@@ -230,6 +242,7 @@ const worldMap = (() => {
       };
     });
     const snow = document.getElementById('snow');
+    snow.querySelector('span').textContent = railNames.world(3).name;
     snow.hidden = tickets < 30;
     snow.onclick = () => play(30);
     ticketsOnMap = tickets;
