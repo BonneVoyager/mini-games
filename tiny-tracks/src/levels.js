@@ -18,7 +18,8 @@ const trackLevels = (() => {
       for (const id of sites(symbol)) fixed[id] = mask;
     }
     const cargo = map.includes('A');
-    const snow = world === 'snow';
+    const twoTrains = world === 'snow';
+    const [crossing] = sites('+');
     const bottom = (rows.length - 1) * cols;
     const lakes = sites('~');
     return {
@@ -26,9 +27,10 @@ const trackLevels = (() => {
       cols,
       rows: rows.length,
       cargo,
-      start: snow ? 0 : bottom,
-      end: snow ? map.length - 1 : cols - 1,
-      second: snow ? { start: bottom, end: cols - 1 } : null,
+      start: twoTrains ? 0 : bottom,
+      crossing,
+      end: crossing != null ? map.length - 1 : cols - 1,
+      second: twoTrains ? { start: bottom, end: crossing != null ? cols - 1 : map.length - 1 } : null,
       birds: cargo ? [map.indexOf('A'), map.indexOf('B')] : sites('@'),
       rocks: [...sites('#'), ...lakes],
       lakes,
@@ -41,6 +43,7 @@ const trackLevels = (() => {
   const clover = (...rows) => puzzle('clover', rows);
   const bay = (bridges, ...rows) => puzzle('bay', rows, bridges);
   const autumn = (...rows) => puzzle('autumn', rows);
+  const snow = (bridges, ...rows) => puzzle('snow', rows, bridges);
   return [
     // Clover Valley. Find the rabbits, then weave around lakes and join existing rails.
     clover('....', '....', '.@..', '....'),
@@ -80,7 +83,20 @@ const trackLevels = (() => {
     // Both stops are on the far bank. The shorter path visits them in reverse.
     autumn('M#S~SM.', '...~...', '.#.~.B.', '...~.#.', '...~..A'),
 
-    // Snowbell Junction. The star and moon trains must use different decks.
-    puzzle('snow', ['.....', '.#...', '..+..', '...#.', '.....'])
+    // Snowbell Junction. Match the star and moon on separate lines first.
+    snow(0, '....', '.#..', '....', '..#.', '....'),
+    snow(0, '....', '..#.', '.#..', '....', '..#.'),
+    snow(0, '.#...', '.....', '..#..', '.....', '...#.'),
+    snow(0, '..#..', '..#..', '.....', '#...#', '..#..'),
+
+    // The stations swap sides. Fixed rails show both decks of the first overpass.
+    snow(0, '.-...', '.#|..', '.-+-.', '..|#.', '...-.'),
+    snow(0, '.#...', '..+-.', '..|..', '..|#.', '.....'),
+    snow(0, '.....', '.#...', '..+..', '...#.', '.....'),
+
+    // Cross the streams as well as each other. Share the bridge supply.
+    snow(2, '...#.', '.....', '..+..', '=~==~', '.....'),
+    snow(2, '.~....', '.=.#..', '.=..+.', '.=....', '.=..#.'),
+    snow(4, '.=.#.=.', '.=...=.', '.=.+.=.', '.=...=.', '.=.#.=.')
   ];
 })();

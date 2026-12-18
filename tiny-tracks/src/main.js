@@ -44,6 +44,8 @@ function say(cue) {
 function objective() {
   const { level, phase, check, hint, boarded, mascot } = state;
   if (phase === 'done') {
+    if (state.first && state.index === tracks.levels.length - 1)
+      return railText('All 40 tickets!', 'Masz 40 biletów!');
     if (state.reward) {
       const name = railNames.reward(state.reward);
       return railText(name + ' unlocked!', 'Nagroda: ' + name + '!');
@@ -67,12 +69,15 @@ function objective() {
     return hint.piece
       ? railText('Tap the glowing piece', 'Dotknij świecącego toru')
       : railText('Tap to lift the bridge', 'Dotknij mostu z krzyżykiem');
-  if (level.second)
-    return check.arrived
-      ? railText('Now the blue train!', 'Teraz niebieski pociąg!')
-      : check.second.arrived
-        ? railText('Now the red train!', 'Teraz czerwony pociąg!')
-        : railText('Match the trains!', 'Każdy na swoją stację!');
+  if (level.second) {
+    if (check.wrongStation || check.second.wrongStation)
+      return railText('Check the signs!', 'Sprawdź znaki na stacjach!');
+    if (check.arrived) return railText('Now the blue train!', 'Teraz niebieski pociąg!');
+    if (check.second.arrived) return railText('Now the red train!', 'Teraz czerwony pociąg!');
+    if (level.bridges) return railText('Build bridges!', 'Zbuduj mosty!');
+    if (level.crossing != null) return railText('Over and under!', 'Górą i dołem!');
+    return railText('Match the signs!', 'Połącz takie same znaki!');
+  }
   const [first, second] = level.birds;
   if (level.cargo) {
     const a = check.route.indexOf(first),
@@ -148,7 +153,9 @@ function describeCells() {
           .map((side, i) => (mask & side ? labels[i] : ''))
           .filter(Boolean)
           .join(railText(' to ', ' – '))
-      : railText('Grass', 'Trawa');
+      : level.second
+        ? railText('Snow', 'Śnieg')
+        : railText('Grass', 'Trawa');
     if (level.lakes.includes(id))
       name = level.tunnels.length ? railText('River', 'Rzeka') : railText('Pond', 'Staw');
     else if (level.rocks.includes(id)) name = railText('Rock', 'Skała');
@@ -164,6 +171,13 @@ function describeCells() {
     else if (level.birds.includes(id))
       name =
         railNames.item(level.cargo ? (id === level.birds[0] ? 'apples' : 'bakery') : mascot) + ', ' + name;
+    if (level.second) {
+      if (id === level.start) name = railText('Red train, star', 'Czerwony pociąg, gwiazdka') + ', ' + name;
+      if (id === level.end) name = railText('Star station', 'Stacja z gwiazdką') + ', ' + name;
+      if (id === level.second.start)
+        name = railText('Blue train, moon', 'Niebieski pociąg, księżyc') + ', ' + name;
+      if (id === level.second.end) name = railText('Moon station', 'Stacja z księżycem') + ', ' + name;
+    }
     el.setAttribute('aria-label', name + railText(', square ', ', pole ') + (id + 1));
     el.disabled = state.phase !== 'building';
   });
@@ -326,7 +340,7 @@ function prize() {
   const name = railNames.reward(state.reward);
   $('prize').setAttribute('aria-label', railText('Open ' + name, 'Otwórz nagrodę. ' + name));
   $('prize').onclick = state.index === 29 ? () => reset(30) : () => openIsland(item);
-  const engine = ['blue', 'gold', 'green'].includes(item);
+  const engine = state.reward[2] === 'color';
   icon.hidden = engine;
   paint.hidden = !engine;
   if (engine) {
@@ -358,7 +372,7 @@ function arrive(now) {
   update();
 }
 function onLastPuzzle() {
-  return (state.index + 1) % 10 === 0 || state.index === 30;
+  return (state.index + 1) % 10 === 0;
 }
 function ride() {
   if (!state.check.ready || state.phase === 'riding') return;
@@ -379,25 +393,17 @@ function travel(now) {
   const dt = Math.max(0, Math.min(0.06, (now - lastTick) * 0.001));
   lastTick = now;
   const track = scene.track;
-  const span = track.end - track.begin;
-  const speed = Math.min(
-    1,
-    Math.max(0, (now - rideStart - 240) / 650),
-    Math.sqrt((1 - state.progress) * span + 0.04)
-  );
-  state.progress = Math.min(1, state.progress + (dt * speed * 2.35) / span);
-  const distance = track.begin + span * state.progress;
-  // Give the red train a full carriage length of clearance at the crossing.
+  const elapsed = now - rideStart;
+  state.progress = railway.advance(track, state.progress, dt, elapsed);
+  const distance = track.begin + (track.end - track.begin) * state.progress;
   if (scene.second) {
-    const blue = scene.second;
-    const crossing = Number(Object.keys(state.level.fixed).find((id) => state.level.fixed[id] === 15));
-    const safe = distance >= (track.stops[crossing] ?? 0) + 1.55;
-    const limit = safe
-      ? 1
-      : ((blue.stops[crossing] ?? blue.end) - 1.12 - blue.begin) / (blue.end - blue.begin);
-    state.blueProgress = Math.min(limit, state.blueProgress + (dt * 2.35) / (blue.end - blue.begin));
+    // At an overpass wait until the entire red carriage has cleared the crossing.
+    const { crossing } = state.level;
+    const wait = crossing != null && distance < track.stops[crossing] + 1.55;
+    const stop = wait ? scene.second.stops[crossing] - 1.12 : scene.second.end;
+    state.blueProgress = railway.advance(scene.second, state.blueProgress, dt, elapsed, stop);
   }
-  if (now > chug && (speed > 0.25 || scene.second)) {
+  if (now > chug && elapsed > 400) {
     railAudio.play('chug');
     chug = now + 320;
   }

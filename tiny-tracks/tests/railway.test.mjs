@@ -22,6 +22,29 @@ function solve(level) {
 }
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, a + ' should be close to ' + b);
+
+test('a winter train can wait before an overpass, then continue all the way to its platform', () => {
+  for (const level of tracks.levels.filter((level) => level.second)) {
+    const pieces = solve(level);
+    const { second } = tracks.trace(pieces, level);
+    for (const tall of [true, false]) {
+      const line = railway.path(pieces, second.route, tall, level, level.second);
+      let progress = 0;
+      const stop = level.crossing == null ? line.end : line.stops[level.crossing] - 1.12;
+      for (let frame = 0; frame < 300; frame++)
+        progress = railway.advance(line, progress, 0.05, frame * 50, stop);
+      near(line.begin + progress * (line.end - line.begin), stop);
+      if (level.crossing != null) {
+        assert.ok(progress > 0 && progress < 1);
+        assert.equal(railway.advance(line, progress, 0.05, 15000, stop - 0.1), progress);
+      }
+      for (let frame = 0; frame < 300; frame++)
+        progress = railway.advance(line, progress, 0.05, 15000 + frame * 50);
+      assert.equal(progress, 1);
+    }
+  }
+});
+
 function samePose(a, b) {
   near(a.x, b.x);
   near(a.y, b.y);
@@ -104,11 +127,13 @@ for (const tall of [false, true]) {
       if (!second) continue;
       const moon = checkRide(level, pieces, level.second, second.route, tall);
       const crossing = route.find((id) => level.fixed[id] === 15);
-      const a = star.at(star.stops[crossing]),
-        b = moon.at(moon.stops[crossing]);
-      near(a.x, b.x);
-      near(a.y, b.y);
-      near(Math.cos(a.angle - b.angle), 0);
+      if (crossing !== undefined) {
+        const a = star.at(star.stops[crossing]),
+          b = moon.at(moon.stops[crossing]);
+        near(a.x, b.x);
+        near(a.y, b.y);
+        near(Math.cos(a.angle - b.angle), 0);
+      }
       // The parked coaches and engines have their own space.
       for (const [t1, t2] of [
         [star.begin - 0.98, moon.begin - 0.98],

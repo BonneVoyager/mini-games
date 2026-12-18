@@ -4,10 +4,13 @@ const scene = (() => {
   const view = document.querySelector('#island');
   const ctx = view.getContext('2d');
   const base = document.createElement('canvas');
+  const terrain = document.createElement('canvas');
+  let geometry, landscape, stations, lastPieces, placedAt;
+  const placing = [];
   const lawn = document.querySelector('#lawn');
   const art = {};
   for (const name of [
-    'bay',
+    'scenery',
     'puffin',
     'rock',
     'station',
@@ -46,6 +49,7 @@ const scene = (() => {
   const center = (id) => point((id % level.cols) + 0.5, Math.floor(id / level.cols) + 0.5);
   const friends = railFriends(ctx, art, decal, center, calm);
   const arrivals = railArrivals(ctx, art, decal, center, calm);
+  const winter = railWinter(ctx, art, decal, calm);
   function locate(x, y) {
     const u = Math.floor((x - left) / unit),
       v = Math.floor((y - top) / step);
@@ -65,9 +69,20 @@ const scene = (() => {
     unit = tall
       ? Math.min(w / (cols + 0.32), h / (rows * 0.95 + 5.5))
       : Math.min(w / (cols + 4.94), h / (rows * 0.9 + 2.25));
+    // Clear the mission above the station roof in portrait, and both
+    // winter badges below the corner controls in landscape.
+    let minTop = 0;
+    if (tall || level.second) {
+      const menu = document.getElementById('map').getBoundingClientRect();
+      if (tall || (w - cols * unit) / 2 < menu.right * 2 + 2.1 * unit) {
+        const height = tall ? rows * 0.95 + 4.95 : rows * 0.9 + 2.25;
+        unit = Math.min(unit, (h - menu.bottom) / height);
+        minTop = menu.bottom + (tall ? 2.23 : 0.95) * unit;
+      }
+    }
     step = unit * (tall ? 0.95 : 0.9);
     left = (w - cols * unit) / 2;
-    top = (h - rows * step) / 2 - (tall ? -0.03 : 0.18) * unit;
+    top = Math.max(minTop, (h - rows * step) / 2 - (tall ? -0.03 : 0.18) * unit);
     const root = document.documentElement.style;
     const tray = Math.min(unit * 1.03, (h - top - step * rows) * (tall ? 0.45 : 0.84));
     const extra = h - top - step * rows - tray - (tall ? unit * 1.29 : 0);
@@ -86,7 +101,18 @@ const scene = (() => {
       el.style.gridColumn = 1 + (tall ? Math.floor(id / level.cols) : id % level.cols);
       el.style.gridRow = 1 + (tall ? level.cols - 1 - (id % level.cols) : Math.floor(id / level.cols));
     });
-    steam.length = sparks.length = 0;
+    steam.length = sparks.length = placing.length = 0;
+    lastPieces = null;
+    const inset = Math.ceil(0.25 * unit * pixel);
+    geometry = { left, top, unit, step, pixel, cols, rows, tall, w, h, inset };
+    landscape = railLandscape(view.parentElement, art.scenery, geometry);
+    stations = (level.second ? [level, level.second] : [level]).map(station);
+    // Track edits reuse the textured tiles. Cache just the board and its shadow.
+    terrain.width = Math.ceil(cols * unit * pixel) + 2 * inset;
+    terrain.height = Math.ceil(rows * step * pixel) + 2 * inset;
+    const c = terrain.getContext('2d');
+    c.scale(pixel, pixel);
+    railGround(c, level, { ...geometry, left: inset / pixel, top: inset / pixel });
   }
   function onGrid(c) {
     c.translate(left, top + (tall ? rows * step : 0));
@@ -98,108 +124,6 @@ const scene = (() => {
     c.roundRect(x, y, w, h, r);
     c.fillStyle = fill;
     c.fill();
-  }
-  function ground(c) {
-    c.save();
-    c.translate(left, top);
-    c.scale(unit, step);
-    c.shadowColor = '#38470f96';
-    c.shadowBlur = unit * 0.09 * pixel;
-    c.shadowOffsetY = unit * 0.055 * pixel;
-    function bank(x, y, w, h) {
-      square(c, x - 0.016, y - 0.016, w + 0.032, h + 0.075, 0.12, level.second ? '#539cb8' : '#637918');
-    }
-    // Leave the central stream in the illustration visible between the two banks.
-    const river = level.tunnels.length > 0;
-    const middle = Math.floor(level.cols / 2);
-    if (!river) bank(0, 0, cols, rows);
-    else if (tall) {
-      bank(0, 0, cols, middle);
-      bank(0, middle + 1, cols, middle);
-    } else {
-      bank(0, 0, middle, rows);
-      bank(middle + 1, 0, middle, rows);
-    }
-    c.shadowColor = 'transparent';
-    const bevel = c.createLinearGradient(0, 0, 0, 1);
-    [
-      [0, '#ffffb2ac'],
-      [0.047, '#f2ff7060'],
-      [0.13, '#caff611c'],
-      [0.85, '#d7f63c15'],
-      [0.97, '#617a0c36'],
-      [1, '#3658088f']
-    ].forEach((s) => bevel.addColorStop(...s));
-    for (let i = 0; i < cols; i++)
-      for (let j = 0; j < rows; j++) {
-        if (river && (tall ? j : i) === middle) continue;
-        c.save();
-        c.translate(i, j);
-        square(c, 0.003, 0.006, 0.994, 0.99, 0.094, '#afdb36');
-        c.clip();
-        c.globalAlpha = 0.72;
-        c.drawImage(art.bay, 430 + (i % 5) * 141, 185 + (j % 4) * 109, 132, 126, 0, 0, 1, 1);
-        c.globalAlpha = 1;
-        c.fillStyle = (i + j) % 2 ? '#c3fc482b' : '#ebff6b45';
-        c.fillRect(0, 0, 1, 1);
-        if (level.world === 'autumn') {
-          c.fillStyle = (i + j) % 2 ? '#f8912544' : '#ffc32c55';
-          c.fillRect(0, 0, 1, 1);
-        }
-        if (level.second) {
-          c.fillStyle = (i + j) % 2 ? '#d4ebff' : '#edf9ff';
-          c.fillRect(0, 0, 1, 1);
-        }
-        const id = tall ? i * level.cols + level.cols - 1 - j : j * level.cols + i;
-        if (level.water.includes(id) || level.lakes.includes(id)) {
-          const water = c.createLinearGradient(0, 0, 0, 1);
-          water.addColorStop(0, '#087aab');
-          water.addColorStop(0.14, '#21b5e0');
-          water.addColorStop(0.94, '#39d8de');
-          water.addColorStop(1, '#bdf9e1');
-          c.fillStyle = water;
-          c.fillRect(0, 0, 1, 1);
-          for (let k = 0; k < 3; k++) {
-            const offset = ((id + k) % 3) * 0.17;
-            c.beginPath();
-            c.moveTo(0.1 + offset, 0.28 + 0.24 * k);
-            c.quadraticCurveTo(0.19 + offset, 0.21 + 0.24 * k, 0.28 + offset, 0.28 + 0.24 * k);
-            c.quadraticCurveTo(0.37 + offset, 0.35 + 0.24 * k, 0.46 + offset, 0.28 + 0.24 * k);
-            c.strokeStyle = '#cdffffad';
-            c.lineWidth = 0.032;
-            c.stroke();
-          }
-          if (level.water.includes(id)) {
-            c.setLineDash([0.07, 0.06]);
-            c.beginPath();
-            c.roundRect(0.09, 0.09, 0.82, 0.82, 0.12);
-            c.strokeStyle = '#f0ffffc4';
-            c.lineWidth = 0.027;
-            c.stroke();
-          } else {
-            for (const [x, y, r] of [
-              [0.72, 0.33, 0.15],
-              [0.55, 0.52, 0.11]
-            ]) {
-              c.beginPath();
-              c.moveTo(x, y);
-              c.arc(x, y, r, 0.55, 6);
-              c.fillStyle = '#1f9674';
-              c.fill();
-              c.translate(0, -0.045);
-              c.fillStyle = '#97d932';
-              c.fill();
-            }
-          }
-        }
-        c.fillStyle = level.second ? '#e5f6ff26' : bevel;
-        c.fillRect(0, 0, 1, 1);
-        c.strokeStyle = '#fcffaf50';
-        c.lineWidth = 0.019;
-        c.stroke();
-        c.restore();
-      }
-    c.restore();
   }
   function decal(c, img, x, y, size, flip = false) {
     c.save();
@@ -257,11 +181,24 @@ const scene = (() => {
     c.fill();
     c.restore();
   }
-  function station(c, train) {
+  function station(train) {
     const p = platform(train);
-    const y = p.y - (tall ? 0.71 : 0.78) * unit;
-    decal(c, art.station, p.x, y, unit * (tall ? 1.23 : 1.4));
-    if (level.second) badge(c, p.x, y + 0.035 * unit, train === level, 0.205);
+    const size = unit * (tall ? 1.21 : 1.37);
+    const x = p.x - (tall || level.second ? 0 : unit * 0.19);
+    const y = p.y - unit * (tall ? 0.71 : 0.8);
+    return { x, y, size, train };
+  }
+  function lanterns(now) {
+    if (calm.matches) return;
+    for (const { x, y, size } of stations) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(size / 320, size / 320);
+      const time = (now + x) / 1000;
+      mapScenery.drift(ctx, 86, -96, 116, time, 1);
+      mapScenery.beacon(ctx, [-69, 19], time);
+      ctx.restore();
+    }
   }
   function rebuild(state) {
     track = railway.path(state.pieces, state.check.route, tall, level);
@@ -269,15 +206,25 @@ const scene = (() => {
     const c = base.getContext('2d');
     c.setTransform(pixel, 0, 0, pixel, 0, 0);
     c.clearRect(0, 0, base.width / pixel, base.height / pixel);
-    ground(c);
+    const inset = geometry.inset / pixel;
+    c.drawImage(terrain, left - inset, top - inset, terrain.width / pixel, terrain.height / pixel);
     c.save();
     onGrid(c);
-    for (const train of level.second ? [level, level.second] : [level]) {
+    for (const { train } of stations) {
       const ends = railway.ends(tall, level, train);
-      for (const segment of [...ends.start, ...ends.finish]) railway.paint(c, segment);
+      for (const sections of [ends.start, ends.finish]) {
+        railBed(c, sections, tall, unit * pixel);
+        for (const segment of sections) railway.paint(c, segment);
+      }
     }
+    placing.length = 0;
+    placedAt = performance.now();
     state.pieces.forEach((mask, id) => {
       if (!mask) return;
+      if (lastPieces && lastPieces[id] !== mask && !calm.matches && state.phase === 'building') {
+        placing.push({ id, mask, turn: tracks.turn(lastPieces[id]) === mask });
+        return;
+      }
       if (mask === 15) {
         // Extend the lower rails onto empty neighbors so both decks are easy to see.
         const x = (id % level.cols) + 0.5;
@@ -286,16 +233,22 @@ const scene = (() => {
         const below = state.pieces[id + level.cols] ? 0 : 0.18;
         railway.paint(c, railway.segment(x, y + (below - above) / 2, tracks.N, tracks.S, 1 + above + below));
       }
-      if (level.water.includes(id) || mask === 15) bridge(c, id, mask);
-      railway.paint(c, railway.tile(id, mask === 15 ? 10 : mask, level.cols));
+      piece(c, id, mask);
     });
+    lastPieces = state.pieces;
     for (const id of level.tunnels.flat())
       railway.paint(c, railway.segment(id + 0.5, 0.75, tracks.N, tracks.S, 0.5));
     c.restore();
-    for (const id of level.rocks) {
+    for (const [i, id] of level.rocks.entries()) {
       if (level.lakes.includes(id)) continue;
-      const p = center(id);
-      decal(c, art.rock, p.x, p.y - step * 0.04, unit * 0.94, id % 2 === 0);
+      const { x, y } = center(id);
+      if (i % 3 === 1 && !level.second) {
+        drawPlant(c, art.scenery, { name: 'rocks', x, y: y + step * 0.35, size: unit * 0.89 }, 0);
+        continue;
+      }
+      const rock = [x, y - step * 0.04, unit * 0.94, id % 2 === 0];
+      decal(c, art.rock, ...rock);
+      if (level.second) winter.snowcap(c, ...rock);
     }
     level.tunnels.forEach((pair, n) => {
       for (const id of pair) {
@@ -305,8 +258,34 @@ const scene = (() => {
         else decal(c, art[name], p.x, p.y - 0.055 * step, unit * 1.07);
       }
     });
-    station(c, level);
-    if (level.second) station(c, level.second);
+    for (const { x, y, size, train } of stations) {
+      decal(c, art.station, x, y, size);
+      if (level.second) badge(c, x, y + 0.035 * unit, train === level, 0.205);
+    }
+  }
+  function piece(c, id, mask) {
+    if (level.water.includes(id) || mask === 15) bridge(c, id, mask);
+    railway.paint(c, railway.tile(id, mask === 15 ? 10 : mask, level.cols));
+  }
+  // Draw only the moving pieces above the board. The next edit can interrupt
+  // a placement immediately, even in the middle of a fast continuous swipe.
+  function settle(c, t) {
+    c.save();
+    onGrid(c);
+    for (const { id, mask, turn } of placing) {
+      const x = (id % level.cols) + 0.5,
+        y = Math.floor(id / level.cols) + 0.5;
+      const scale = 1 - 0.18 * (1 - t) ** 2 + 0.055 * Math.sin(Math.PI * t);
+      c.save();
+      c.translate(x, y);
+      c.scale(scale, scale);
+      if (turn) c.rotate((-Math.PI / 2) * (1 - t) ** 3);
+      c.translate(-x, -y);
+      piece(c, id, mask);
+      c.restore();
+    }
+    c.restore();
+    if (t === 1) placing.length = 0;
   }
   function burst(id, now) {
     scatter(center(id), now, 0, 12);
@@ -376,24 +355,39 @@ const scene = (() => {
     const jump =
       visit === undefined ? 0 : calm.matches || state.phase === 'done' ? 1 : Math.min(1, (now - visit) / 400);
     if (jump === 1) return;
-    const r = (laid ? 0.208 : 0.443) * step;
+    const r = (laid ? 0.208 : 0.434) * step;
     const x = p.x + (laid ? 0.246 * unit : 0),
       y = p.y - (laid ? 0.246 * step : 0);
     ctx.save();
     ctx.globalAlpha = Math.max(0, 1 - jump * 3);
+    // A little enamel medallion. The rim stays visible against both grass and amber leaves.
+    const gold = ctx.createLinearGradient(x, y - r, x, y + r);
+    gold.addColorStop(0, '#fffada');
+    gold.addColorStop(0.34, '#ffcb2f');
+    gold.addColorStop(0.7, '#fff295');
+    gold.addColorStop(1, '#f2900e');
     ctx.beginPath();
     ctx.arc(x, y, r, 0, 2 * Math.PI);
-    ctx.shadowColor = '#ffa900';
-    ctx.shadowBlur = unit * 0.08 * pixel;
-    ctx.lineWidth = 0.041 * unit;
-    ctx.strokeStyle = '#ffbb0a';
-    ctx.stroke();
-    ctx.fillStyle = laid ? '#fff5b7' : '#ffc9123c';
+    ctx.shadowColor = '#7734006e';
+    ctx.shadowOffsetY = r * 0.11;
+    ctx.shadowBlur = r * pixel * 0.13;
+    ctx.fillStyle = '#bf660c';
     ctx.fill();
-    ctx.lineWidth = 0.018 * unit;
-    ctx.strokeStyle = '#fff9ab';
-    ctx.stroke();
     ctx.shadowColor = 'transparent';
+    const enamel = ctx.createRadialGradient(x, y - 0.51 * r, 0.08 * r, x, y, r);
+    enamel.addColorStop(0, '#fff9c9');
+    enamel.addColorStop(0.66, '#ffdf86');
+    enamel.addColorStop(1, '#ffc24a');
+    ctx.fillStyle = enamel;
+    ctx.fill();
+    ctx.lineWidth = r * 0.083;
+    ctx.strokeStyle = gold;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.91, 0, 2 * Math.PI);
+    ctx.lineWidth = r * 0.035;
+    ctx.strokeStyle = '#ffffffdf';
+    ctx.stroke();
     if (level.cargo && visit === undefined) {
       const sprite = id === level.birds[0] ? 'apples' : 'bakery';
       const bounce = calm.matches ? 0 : Math.sin(now * 0.004 + id);
@@ -474,6 +468,20 @@ const scene = (() => {
     const engine = position(dist);
     const size = state.phase === 'building' ? 1.1 : 1.1 - 0.18 * Math.min(1, (dist - line.begin) * 1.6);
     const coach = position(dist - size * 0.89);
+    for (const car of [engine, coach]) {
+      ctx.save();
+      ctx.translate(car.x, car.y + unit * 0.065);
+      ctx.rotate(car.angle);
+      const width = unit * size * (car === coach ? 0.45 : 0.59);
+      ctx.scale(width, 0.25 * size * unit);
+      const shade = ctx.createRadialGradient(0, 0, 0.26, 0, 0, 1);
+      shade.addColorStop(0, '#35160588');
+      shade.addColorStop(1, '#35160500');
+      ctx.fillStyle = shade;
+      ctx.globalAlpha = car.alpha;
+      ctx.fillRect(-1, -1, 2, 2);
+      ctx.restore();
+    }
     ctx.beginPath();
     ctx.save();
     ctx.globalAlpha = Math.min(engine.alpha, coach.alpha);
@@ -495,29 +503,38 @@ const scene = (() => {
     ctx.restore();
     if (engine.alpha < 0.8) return;
     const chimney = trainSprites.chimney(engine.x, engine.y, engine.angle, unit * size);
-    if (!calm.matches && now - lastPuff[color] > (state.phase === 'riding' ? 185 : 555)) {
-      steam.push({ ...chimney, t: now });
+    if (!calm.matches && now - lastPuff[color] > (state.phase === 'riding' ? 174 : 428)) {
+      steam.push({ ...chimney, t: now, drift: 0.37 + 0.12 * Math.sin(now / 940) });
       lastPuff[color] = now;
     }
   }
   function smoke(now) {
+    if (calm.matches) steam.length = 0;
     for (let i = steam.length - 1; i >= 0; i--) {
       const s = steam[i],
-        t = (now - s.t) / 1360;
+        t = (now - s.t) / 1610;
       if (t >= 1) {
         steam.splice(i, 1);
         continue;
       }
-      const r = unit * (0.048 + t * 0.106),
-        x = s.x - t * unit * 0.34,
-        y = s.y - t * unit * 0.52;
-      const fill = ctx.createRadialGradient(x - 0.32 * r, y - 0.5 * r, r * 0.18, x, y, r);
-      fill.addColorStop(0, '#fff');
-      fill.addColorStop(1, '#fce5cc');
+      const r = unit * (0.034 + 0.12 * t);
       ctx.save();
-      ctx.globalAlpha = Math.min(1, (1 - t) * 1.35);
+      ctx.translate(s.x - unit * s.drift * t * t, s.y - unit * (0.77 * t - 0.2 * t * t));
+      ctx.scale(r, r);
+      ctx.rotate(-t * 0.8);
+      const fill = ctx.createRadialGradient(-0.3, -0.5, 0.16, 0, 0, 1.32);
+      fill.addColorStop(0, '#fff');
+      fill.addColorStop(0.55, '#fff9f3');
+      fill.addColorStop(1, '#ffe2cdad');
+      ctx.globalAlpha = Math.min(1, (1 - t) * 1.55, 0.35 + t * 5);
       ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
+      for (let i = 0; i < 5; i++) {
+        const a = (i * 2 * Math.PI) / 5;
+        const x = Math.cos(a) * 0.56,
+          y = Math.sin(a) * 0.52;
+        ctx.moveTo(x + 0.71, y);
+        ctx.arc(x, y, 0.71, 0, Math.PI * 2);
+      }
       ctx.fillStyle = fill;
       ctx.fill();
       ctx.restore();
@@ -570,8 +587,25 @@ const scene = (() => {
   function draw(state, now) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, base.width, base.height);
+    ctx.save();
+    ctx.scale(pixel, pixel);
+    landscape(ctx, now, calm.matches);
+    ctx.restore();
+    if (second) winter.snowfall(base.width, base.height, unit * pixel, now);
+    const placement = calm.matches ? 1 : Math.max(0, Math.min(1, (now - placedAt) / 170));
+    if (placing.length && placement === 1) settle(base.getContext('2d'), placement);
     ctx.drawImage(base, 0, 0);
     ctx.scale(pixel, pixel);
+    if (placing.length) settle(ctx, placement);
+    lanterns(now);
+    if (!calm.matches) railRipples(ctx, level, geometry, now, state.pieces);
+    if (second) {
+      const red = platform(),
+        blue = platform(level.second);
+      const progress = Math.min(state.progress, state.blueProgress);
+      winter.greeter(red, unit, tall && red.x > blue.x, state.check.arrived, progress, now);
+      winter.greeter(blue, unit, tall && blue.x > red.x, state.check.second.arrived, progress, now + 850);
+    }
     if (state.phase === 'building') guide(state, now);
     level.birds.forEach((id, i) => passenger(id, i % 2 === 1, state, now));
     if (state.phase === 'done') sparkles(now);

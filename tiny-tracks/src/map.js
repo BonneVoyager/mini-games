@@ -4,7 +4,8 @@ const worldMap = (() => {
   const page = document.getElementById('world');
   const dialog = document.getElementById('routes');
   const express = document.getElementById('express');
-  const stops = [...page.querySelectorAll('.stop')];
+  const stops = ['clover', 'bay', 'autumn', 'snow'].map((id) => document.getElementById(id));
+  const workshop = document.getElementById('workshop');
   const routes = document.getElementById('levels');
   const status = document.getElementById('locked');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -170,6 +171,7 @@ const worldMap = (() => {
   function choose(i, tickets, play) {
     lastStop = i;
     const world = railNames.world(i);
+    dialog.dataset.world = stops[i].id;
     railAudio.play('place');
     document.getElementById('heading').textContent = world.name;
     document.getElementById('mascot').src = 'assets/' + journey.worlds[i].mascot + '.webp';
@@ -218,17 +220,17 @@ const worldMap = (() => {
   function show(tickets, play, build) {
     page.hidden = false;
     status.hidden = true;
-    document.querySelector('#tickets span').textContent = tickets + ' / 31';
-    stops.forEach((btn, i) => {
-      const min = [0, 10, 20, 3][i];
+    document.querySelector('#tickets span').textContent = tickets + ' / ' + tracks.levels.length;
+    function destination(btn, name, min, visit) {
+      const island = btn === workshop;
       const locked = tickets < min;
       btn.setAttribute('aria-disabled', String(locked));
-      const current = tickets < 30 && i === Math.floor(tickets / 10);
+      const current = !island && !locked && tickets < min + 10;
       btn.setAttribute('aria-current', String(current));
       const label = btn.querySelector('span');
-      label.textContent = i === 3 ? railNames.reward(journey.rewards[3]) : railNames.world(i).name;
+      label.textContent = name;
       if (current) label.insertAdjacentHTML('beforeend', '<svg><use href="#play"/></svg>');
-      else if (locked || i !== 3) {
+      else if (locked || !island) {
         const icon = new Image();
         icon.src = locked ? 'assets/lock.webp' : 'assets/ticket.webp';
         icon.alt = locked ? railText('Locked', 'Zamknięte') : railText('Complete', 'Ukończone');
@@ -237,14 +239,13 @@ const worldMap = (() => {
       btn.onclick = () => {
         if (locked) return explain(min);
         status.hidden = true;
-        if (i === 3) build();
-        else choose(i, tickets, play);
+        visit();
       };
+    }
+    stops.forEach((btn, i) => {
+      destination(btn, railNames.world(i).name, i * 10, () => choose(i, tickets, play));
     });
-    const snow = document.getElementById('snow');
-    snow.querySelector('span').textContent = railNames.world(3).name;
-    snow.hidden = tickets < 30;
-    snow.onclick = () => play(30);
+    destination(workshop, railNames.reward(journey.rewards[3]), 3, build);
     ticketsOnMap = tickets;
     layout();
   }

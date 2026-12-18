@@ -127,58 +127,154 @@ const railway = (() => {
     };
   }
 
-  function paint(ctx, section) {
-    const { length, at } = section;
-    const ties = Math.round(length * 4);
-    ctx.save();
-    for (let i = 0; i < ties; i++) {
-      const p = at((length * (i + 0.5)) / ties);
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.rotate(p.angle);
-      const plank = ctx.createLinearGradient(-0.066, 0, 0.066, 0);
-      [
-        [0, '#844320'],
-        [0.1, '#ffb660'],
-        [0.32, '#d78436'],
-        [0.75, '#bf5a20'],
-        [1, '#843717']
-      ].forEach(([n, color]) => plank.addColorStop(n, color));
-      function tie(x, y, fill) {
-        ctx.fillStyle = fill;
-        ctx.beginPath();
-        ctx.roundRect(x - 0.066, y - 0.345, 0.132, 0.69, 0.018);
-        ctx.fill();
-      }
-      tie(0.021, 0.038, '#41200259');
-      tie(0.008, 0.022, '#793119');
-      tie(0, 0, plank);
-      ctx.restore();
+  // Both engines accelerate out of the platform and ease into their own
+  // stations. A waiting train may already be at its limit after a rotation.
+  function advance(line, progress, dt, elapsed, stop = line.end) {
+    const span = line.end - line.begin;
+    const limit = (stop - line.begin) / span;
+    const left = (limit - progress) * span;
+    if (left <= 0) return progress;
+    const speed = Math.min(1, Math.max(0, (elapsed - 240) / 650), Math.sqrt(left + 0.04));
+    return Math.min(limit, progress + (dt * speed * 2.35) / span);
+  }
+
+  // Cache the outlines of each straight and bend in board units. Repeated
+  // squares, the toolbar and the animated hint can all use the same paths.
+  const patterns = new Map();
+
+  // Steel rail cross-section, from cast shadow to polished edge.
+  // Each layer has a color, a depth below the top, and a width.
+  const steel = [
+    ['#38180159', 0.041, 0.116],
+    ['#4b2c21', 0.025, 0.097],
+    ['#3f5468', 0.015, 0.09],
+    ['#8c99a9', 0.001, 0.081],
+    ['#fffdf7', -0.01, 0.072],
+    ['#c5d5e4', -0.003, 0.052],
+    ['#fffefa', -0.016, 0.026]
+  ];
+
+  function pattern(ctx, { length, at }, start, tall) {
+    const end = at(length);
+    const key = length + ':' + start.angle + ':' + end.angle + ':' + tall;
+    if (patterns.has(key)) return patterns.get(key);
+
+    // Cast the shadow down and to the right in screen space, even after rotation.
+    const sx = tall ? -1 : 0.5,
+      sy = tall ? 0.5 : 1;
+    // Taper sleepers on the inside of a bend so their ends never overlap.
+    const turn = Math.sin(end.angle - start.angle);
+    const tie = new Path2D(),
+      grain = new Path2D(),
+      bolts = new Path2D();
+    const a = 0.077 + turn * 0.045,
+      b = 0.077 - turn * 0.045;
+    tie.moveTo(0, -0.35);
+    tie.arcTo(a, -0.35, b, 0.35, 0.02);
+    tie.arcTo(b, 0.35, -b, 0.35, 0.02);
+    tie.arcTo(-b, 0.35, -a, -0.35, 0.02);
+    tie.arcTo(-a, -0.35, a, -0.35, 0.02);
+    tie.closePath();
+    grain.moveTo(-a * 0.4, -0.315);
+    grain.quadraticCurveTo(-0.02, -0.06, -b * 0.49, 0.3);
+    grain.moveTo(a * 0.55, -0.26);
+    grain.bezierCurveTo(0.055, 0.06, 0, 0.03, b * 0.46, 0.315);
+    for (const y of [-0.293, 0.293]) {
+      bolts.moveTo(0.028, y);
+      bolts.arc(0, y, 0.028, 0, 2 * Math.PI);
     }
-    // Metallic surfaces over a narrow dark rim and the cast shadow of each rail.
-    for (const sign of [-1, 1]) {
-      const rail = new Path2D();
-      for (let j = 0; j <= 24; j++) {
-        const p = at((length * j) / 24);
-        rail.lineTo(p.x - 0.184 * sign * Math.sin(p.angle), p.y + 0.184 * sign * Math.cos(p.angle));
+
+    const faces = [];
+    const wood = new Path2D(),
+      lines = new Path2D(),
+      pins = new Path2D();
+    const count = Math.round(length * 4);
+    for (let i = 0; i < count; i++) {
+      const p = at((length * (i + 0.5)) / count);
+      const c = Math.cos(p.angle),
+        s = Math.sin(p.angle);
+      const pose = new DOMMatrix([c, s, -s, c, p.x - start.x, p.y - start.y]);
+      const face = new Path2D();
+      face.addPath(tie, pose);
+      const width = sx * c + sy * s > 0 ? 0.08 : -0.08;
+      const dx = c * width,
+        dy = s * width;
+      const stain = ctx.createLinearGradient(pose.e - dx, pose.f - dy, pose.e + dx, pose.f + dy);
+      stain.addColorStop(0, '#ffbe66');
+      stain.addColorStop(0.35, '#e78c3a');
+      stain.addColorStop(0.82, '#cc6826');
+      stain.addColorStop(1, '#a74616');
+      faces.push({ path: face, color: stain });
+      wood.addPath(face);
+      lines.addPath(grain, pose);
+      pins.addPath(bolts, pose);
+    }
+
+    // Project the shadow across the track at each point. That keeps the
+    // metal and its bevel flush at joins, even when a bend changes direction.
+    const rails = steel.map(([color, depth, width]) => ({ path: new Path2D(), color, depth, width }));
+    const steps = turn ? 20 : 1;
+    for (const side of [-0.184, 0.184]) {
+      for (let i = 0; i <= steps; i++) {
+        const p = at((length * i) / steps);
+        const nx = -Math.sin(p.angle),
+          ny = Math.cos(p.angle);
+        const light = sx * nx + sy * ny;
+        // A sliver of overlap hides antialiasing at fractional pixel joins.
+        const lap = i === 0 ? -0.003 : i === steps ? 0.003 : 0;
+        for (const { path, depth } of rails) {
+          const offset = side + depth * light;
+          const along = depth > 0 ? 0 : lap;
+          const x = p.x - start.x + nx * offset + ny * along;
+          const y = p.y - start.y + ny * offset - nx * along;
+          if (i) path.lineTo(x, y);
+          else path.moveTo(x, y);
+        }
       }
-      for (const [color, width, x, y] of [
-        ['#32180252', 0.098, 0.013, 0.047],
-        ['#482f21', 0.086, 0, 0.021],
-        ['#526078', 0.079, 0, 0.009],
-        ['#c8d4e4', 0.068, 0, -0.006],
-        ['#fffefa', 0.025, -0.006, -0.022]
-      ]) {
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.strokeStyle = color;
+    }
+
+    const layers = [];
+    function layer(path, color, depth = 0, width = 0) {
+      if (depth) {
+        const offset = new Path2D();
+        offset.addPath(path, new DOMMatrix().translate(sx * depth, sy * depth));
+        path = offset;
+      }
+      layers.push({ path, color, width });
+    }
+    layer(wood, '#361a0440', 0.058);
+    layer(wood, '#361a0459', 0.043);
+    layer(wood, '#66290f', 0.029);
+    layer(wood, '#ad4a17', 0.018);
+    layer(wood, '#ffd282', -0.009);
+    layers.push(...faces);
+    layer(lines, '#9428094a', 0, 0.009);
+    layer(pins, '#75321b', 0.013);
+    layer(pins, '#ffedac', -0.006);
+    layer(pins, '#e99d35', 0.003);
+    layers.push(...rails);
+    patterns.set(key, layers);
+    return layers;
+  }
+
+  function paint(ctx, section) {
+    const start = section.at(0);
+    const tall = Math.abs(ctx.getTransform().a) < 0.01;
+    ctx.save();
+    ctx.translate(start.x, start.y);
+    for (const { path, color, width } of pattern(ctx, section, start, tall)) {
+      if (width) {
         ctx.lineWidth = width;
-        ctx.stroke(rail);
-        ctx.restore();
+        ctx.strokeStyle = color;
+        ctx.stroke(path);
+      } else {
+        ctx.fillStyle = color;
+        ctx.fill(path);
       }
     }
     ctx.restore();
   }
+
   function icon(canvas, kind) {
     const c = canvas.getContext('2d');
     c.setTransform(
@@ -195,5 +291,5 @@ const railway = (() => {
       paint(c, segment(0.5, 0.5, S, E));
     } else paint(c, segment(0.5, 0.5, W, E));
   }
-  return { segment, ends, tile, path, paint, icon };
+  return { segment, ends, tile, path, advance, paint, icon };
 })();

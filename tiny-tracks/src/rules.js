@@ -62,6 +62,8 @@ const tracks = (() => {
       if (!sides.includes(out) || (level.water.includes(at) && !straight(piece))) break;
       route.push(at);
       if (at === train.end && out === E) return { route, at: -1, into: W, arrived: true };
+      if (level.second && out === E && (at === level.end || at === level.second.end))
+        return { route, at: -1, into: W, arrived: false, wrongStation: true };
       ({ at, into } = step(at, out, level));
     }
     if (level.fixed[at] || route.includes(at)) at = -1;

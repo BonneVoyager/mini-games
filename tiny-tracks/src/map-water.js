@@ -78,12 +78,18 @@ const mapWater = (() => {
     };
   }
   function create(tall, land) {
-    const spans = tall ? pools.tall : pools.wide;
+    const water = surface(tall ? pools.tall : pools.wide, land, tall ? 480 : 200);
+    return function draw(c, t) {
+      water(c, t);
+      drawWaterfalls(c, tall, t);
+    };
+  }
+  function surface(spans, land, horizon = 0) {
     const shimmer = reflections(spans, land);
     const lights = [];
     // Distribute the crests once. Each one traces a short arc in a passing swell.
     for (const [x, y, w, h] of spans) {
-      const size = y < (tall ? 480 : 200) ? 0.56 : 1;
+      const size = y < horizon ? 0.56 : 1;
       const count = Math.ceil((w * h) / (485 * size));
       for (let i = 0; i < count; i++) {
         const a = i * 2.4 + x;
@@ -126,7 +132,6 @@ const mapWater = (() => {
         }
       }
       c.restore();
-      drawWaterfalls(c, tall, t);
     };
   }
   // Two broken ripples expand out from the hull and disappear into the sea.
@@ -165,52 +170,53 @@ const mapWater = (() => {
       c.lineTo((upper ? x + 4 : bend(t + 0.06)) + offset, y + (upper ? 2 : 5));
       c.stroke();
     }
-    function fall(x, y, width, height) {
-      c.save();
-      c.translate(x, y);
-      c.scale(width, height);
-      // Each thread falls in a shallow arc, accelerating toward the pool.
-      for (let i = 0; i < 19; i++) {
-        const t = (seconds * (1.45 + (i % 3) * 0.17) + i * 0.618) % 1;
-        const lane = (i - 9) * 0.048 + 0.015 * Math.sin(seconds * 3 + i);
-        const u = lane + 0.27 * t;
-        const v = t * (0.32 + t * 0.68) - lane * 0.12;
-        const w = 0.02 + (i % 3) * 0.011;
-        const h = 0.13 + t * 0.19;
-        c.globalAlpha = 0.72 * Math.sin(Math.PI * t);
-        c.fillStyle = i % 4 === 1 ? '#75edff' : '#f0ffff';
-        c.beginPath();
-        c.moveTo(u - 0.065, v - h);
-        c.quadraticCurveTo(u + w, v - h * 0.28, u, v);
-        c.quadraticCurveTo(u - w * 1.5, v - h * 0.38, u - 0.065, v - h);
-        c.fill();
-      }
-      // Drifting bubbles and a few droplets kicked up by the current.
-      c.fillStyle = 'white';
-      c.translate(0.27, 1);
-      for (let i = 0; i < 15; i++) {
-        const t = (seconds * 1.6 + i * 0.382) % 1;
-        const dx = Math.sin(i * 4.65);
-        const dy = i % 3 ? 0.07 : 0.23;
-        c.globalAlpha = 0.75 * Math.sin(Math.PI * t);
-        c.beginPath();
-        const sy = t * (0.15 - dy * 4 * (1 - t)) + 0.05 * Math.sin(i);
-        c.arc(dx * (0.33 + t * 0.32), sy, (1 - t) * (i % 3 ? 0.067 : 0.038), 0, Math.PI * 2);
-        c.fill();
-      }
-      c.lineWidth = 0.027;
-      for (let i = 0; i < 2; i++) {
-        const t = (seconds * 0.59 + i * 0.5) % 1;
-        c.globalAlpha = 0.68 * Math.sin(Math.PI * t);
-        c.beginPath();
-        c.ellipse(0, 0.07, 0.46 + t * 0.7, 0.09 + t * 0.29, -0.08, 0.44, 2.57);
-        c.stroke();
-      }
-      c.restore();
-    }
-    fall(tall ? 95 : 99, tall ? 78 : 73, 29, 24);
-    fall(127, tall ? 187 : 194, tall ? 48 : 52, tall ? 67 : 71);
+    fall(c, seconds, tall ? 95 : 99, tall ? 78 : 73, 29, 24);
+    fall(c, seconds, 127, tall ? 187 : 194, tall ? 48 : 52, tall ? 67 : 71);
     c.restore();
   }
-  return { create, wake };
+  function fall(c, seconds, x, y, width, height, drift = 0.27) {
+    c.save();
+    c.strokeStyle = '#e0ffff';
+    c.translate(x, y);
+    c.scale(width, height);
+    // Each thread falls in a shallow arc, accelerating toward the pool.
+    for (let i = 0; i < 19; i++) {
+      const t = (seconds * (1.45 + (i % 3) * 0.17) + i * 0.618) % 1;
+      const lane = (i - 9) * 0.048 + 0.015 * Math.sin(seconds * 3 + i);
+      const u = lane + drift * t;
+      const v = t * (0.32 + t * 0.68) - lane * 0.12;
+      const w = 0.02 + (i % 3) * 0.011;
+      const h = 0.13 + t * 0.19;
+      c.globalAlpha = 0.72 * Math.sin(Math.PI * t);
+      c.fillStyle = i % 4 === 1 ? '#75edff' : '#f0ffff';
+      c.beginPath();
+      c.moveTo(u - 0.065, v - h);
+      c.quadraticCurveTo(u + w, v - h * 0.28, u, v);
+      c.quadraticCurveTo(u - w * 1.5, v - h * 0.38, u - 0.065, v - h);
+      c.fill();
+    }
+    // Drifting bubbles and a few droplets kicked up by the current.
+    c.fillStyle = 'white';
+    c.translate(drift, 1);
+    for (let i = 0; i < 15; i++) {
+      const t = (seconds * 1.6 + i * 0.382) % 1;
+      const dx = Math.sin(i * 4.65);
+      const dy = i % 3 ? 0.07 : 0.23;
+      c.globalAlpha = 0.75 * Math.sin(Math.PI * t);
+      c.beginPath();
+      const sy = t * (0.15 - dy * 4 * (1 - t)) + 0.05 * Math.sin(i);
+      c.arc(dx * (0.33 + t * 0.32), sy, (1 - t) * (i % 3 ? 0.067 : 0.038), 0, Math.PI * 2);
+      c.fill();
+    }
+    c.lineWidth = 0.027;
+    for (let i = 0; i < 2; i++) {
+      const t = (seconds * 0.59 + i * 0.5) % 1;
+      c.globalAlpha = 0.68 * Math.sin(Math.PI * t);
+      c.beginPath();
+      c.ellipse(0, 0.07, 0.46 + t * 0.7, 0.09 + t * 0.29, -0.08, 0.44, 2.57);
+      c.stroke();
+    }
+    c.restore();
+  }
+  return { create, wake, surface, fall };
 })();

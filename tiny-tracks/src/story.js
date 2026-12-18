@@ -4,6 +4,18 @@
 // stay the same even if a puzzle is reopened halfway through.
 const railStory = (() => {
   const treats = ['pie', 'bun', 'muffin', 'bread'];
+  const winter = [
+    'stars',
+    'parallel',
+    'together',
+    'stars',
+    'crossing',
+    'together',
+    'crossing',
+    'bridge',
+    'stars',
+    'crossing'
+  ];
   function delivery(index) {
     if (!tracks.levels[index].cargo) return null;
     const previous = tracks.levels.slice(0, index).filter((level) => level.cargo).length;
@@ -11,7 +23,7 @@ const railStory = (() => {
   }
 
   function opening({ level, index, mascot }) {
-    if (level.second) return 'together';
+    if (level.second) return winter[index % 10];
     if (level.cargo) return index % 2 ? 'bake' : 'apples';
     if (level.tunnels.length === 1) return 'tunnel';
     if (level.tunnels.length) return 'match';
@@ -29,6 +41,7 @@ const railStory = (() => {
     if (check.ready) return index === 0 ? 'go' : 'ready';
     if (hint) return hint.piece ? 'hint' : 'remove';
     if (level.second) {
+      if (check.wrongStation || check.second.wrongStation) return 'stars';
       if (check.arrived) return 'blue';
       if (check.second.arrived) return 'red';
       return;
@@ -49,13 +62,16 @@ const railStory = (() => {
   }
 
   function arrival({ level, mascot, reward, delivery, index, celebration, first }) {
-    if (level.second) return 'both';
     if (reward) {
       const [item] = reward;
       if (item === 'house') return 'island';
       if (item === 'snowman') return 'snow';
-      if (['blue', 'green', 'gold'].includes(item)) return 'color';
+      if (reward[2] === 'color') return 'color';
       return 'unlock';
+    }
+    if (level.second) {
+      if (first && index === tracks.levels.length - 1) return 'finale';
+      return ['both', 'cheer', 'success'][celebration];
     }
     if (delivery) return 'delivery';
     if (index === 0 && first) return 'ticket';

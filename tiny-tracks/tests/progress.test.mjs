@@ -21,7 +21,7 @@ test('language uses English for old saves and preserves a muted, unfinished jour
 test('only the next unfinished puzzle earns a ticket, including Snowbell Junction', () => {
   let progress = journey.restore(null);
   assert.equal(progress.sound, true);
-  for (let i = 0; i < 31; i++) {
+  for (let i = 0; i < tracks.levels.length; i++) {
     assert.equal(progress.tickets, i);
     assert.equal(journey.complete(progress, i + 1), false);
     progress.board = { index: i, pieces: journey.blank(tracks.levels[i]) };
@@ -30,10 +30,50 @@ test('only the next unfinished puzzle earns a ticket, including Snowbell Junctio
     assert.equal(journey.complete(progress, i), false);
     progress = journey.restore(JSON.parse(JSON.stringify(progress)));
   }
-  assert.equal(progress.tickets, 31);
-  assert.equal(journey.complete(progress, 31), false);
+  assert.equal(progress.tickets, 40);
+  assert.equal(journey.complete(progress, 40), false);
   assert.equal(journey.rewards[3][1], 'Creative Island');
   assert.equal(journey.rewards[30][1], 'Snowbell Junction');
+});
+
+test('the original unfinished bonus waits for its board at puzzle 37 through saves and replays', () => {
+  const pieces = Array(25).fill(0);
+  pieces[12] = 15;
+  pieces[0] = 10;
+  pieces[1] = 12;
+  let save = journey.restore({ tickets: 30, sound: false, lang: 'pl', board: { index: 30, pieces } });
+  assert.equal(save.board, null);
+  for (let index = 30; index < 36; index++) {
+    save.board = { index, pieces: journey.blank(tracks.levels[index]) };
+    save = journey.restore(JSON.parse(JSON.stringify(save)));
+    assert.equal(save.board.index, index);
+    assert.equal(journey.complete(save, 29), false);
+    assert.equal(journey.complete(save, index), true);
+  }
+  assert.equal(save.board.index, 36);
+  assert.deepEqual(save.board.pieces, pieces);
+  assert.equal(save.sound, false);
+  assert.equal(save.lang, 'pl');
+  assert.equal(save.bonusPieces, undefined);
+  assert.ok(journey.complete(save, 36));
+  assert.equal(save.board, null);
+  const finished = journey.restore({ tickets: 31 });
+  assert.equal(finished.tickets, 31);
+  assert.equal(journey.complete(finished, 30), false);
+  assert.equal(journey.complete(finished, 31), true);
+});
+
+test('each winter color becomes available on Creative Island with the corresponding ticket', () => {
+  for (const [tickets, color] of [
+    [33, 'pink'],
+    [36, 'teal'],
+    [39, 'violet']
+  ]) {
+    assert.ok(!journey.colors(tickets - 1).includes(color));
+    assert.equal(journey.colors(tickets).at(-1), color);
+    assert.equal(journey.rewards[tickets][0], color);
+  }
+  assert.equal(journey.colors(40).length, 7);
 });
 
 test('returning to a puzzle preserves sound and the current railway, even after replaying earlier levels', () => {
@@ -50,8 +90,8 @@ test('returning to a puzzle preserves sound and the current railway, even after 
 
 test('an invalid or obsolete board is dropped without losing tickets', () => {
   for (const tickets of [null, '9', -1, 2.5, NaN]) assert.equal(journey.restore({ tickets }).tickets, 0);
-  assert.equal(journey.restore({ tickets: 900 }).tickets, 31);
-  for (const index of [0, 2, 5, 10, 24, 30]) {
+  assert.equal(journey.restore({ tickets: 900 }).tickets, 40);
+  for (const index of [0, 2, 5, 10, 24, 30, 34, 36, 39]) {
     const level = tracks.levels[index];
     const pieces = journey.blank(level);
     const restore = () => journey.restore({ tickets: index, board: { index, pieces } });

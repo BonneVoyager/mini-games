@@ -30,8 +30,8 @@ function solve(level, pieces = blank(level)) {
   return pieces;
 }
 
-test('the adventure has ten distinct puzzles in each world and a two-train bonus', () => {
-  assert.equal(levels.length, 31);
+test('the adventure has ten distinct puzzles in each of four worlds', () => {
+  assert.equal(levels.length, 40);
   assert.equal(new Set(levels.map((level) => JSON.stringify(level))).size, levels.length);
   levels.forEach((level, i) => {
     assert.equal(level.world, ['clover', 'bay', 'autumn', 'snow'][Math.floor(i / 10)]);
@@ -126,8 +126,35 @@ test('a northbound train emerges southbound under the matching tunnel', () => {
   solve(blockedExit, pieces);
 });
 
+test('Snowbell starts with separate lines, then swaps stations and adds shared bridge budgets', () => {
+  const budgets = [0, 0, 0, 0, 0, 0, 0, 2, 2, 4];
+  for (const [i, level] of levels.slice(30).entries()) {
+    const crossing = i >= 4;
+    assert.equal(level.start, 0);
+    assert.equal(level.second.start, (level.rows - 1) * level.cols);
+    assert.equal(level.end, (crossing ? level.rows : 1) * level.cols - 1);
+    assert.equal(level.second.end, (crossing ? 1 : level.rows) * level.cols - 1);
+    const pieces = solve(level);
+    const { route, second } = trace(pieces, level);
+    assert.equal(second.arrived, true);
+    const shared = route.filter((id) => second.route.includes(id));
+    assert.equal(shared.length, crossing ? 1 : 0);
+    for (const id of shared) assert.equal(level.fixed[id], 15);
+    assert.equal(level.bridges, budgets[i]);
+    for (const line of [route, second.route]) {
+      assert.equal(line.filter((id) => level.water.includes(id)).length, level.bridges / 2);
+      const partial = pieces.slice();
+      partial[line[0]] = 0;
+      assert.equal(trace(partial, level).ready, false);
+    }
+  }
+});
+
 test('both trains must reach their stations using separate decks of the crossing', () => {
-  const level = levels[30];
+  const level = levels[36];
+  const swapped = lay(level, [0, 1, 2, 3, 4]);
+  lay(level, [20, 21, 22, 23, 24], E, swapped);
+  assert.equal(trace(swapped, level).ready, false);
   const pieces = lay(level, [0, 1, 2, 7, 12, 17, 22, 23, 24]);
   assert.equal(trace(pieces, level).arrived, true);
   assert.equal(trace(pieces, level).ready, false);

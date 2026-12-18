@@ -89,6 +89,12 @@ const mapScenery = (() => {
     c.translate(127, 121);
     // Fade the clean tower into the hillside behind the four moving sails.
     c.drawImage(towerPatch, -127, -121, 248, 248);
+    sails(c, t);
+    c.restore();
+  }
+
+  function sails(c, t) {
+    c.save();
     const angle = 0.66 + t * 0.47 - 0.11 * Math.cos(1.52 * t - 1.2) - 0.08 * Math.cos(t * 0.63);
     c.rotate(angle);
     const linen = c.createLinearGradient(0, -14, 0, 14);
@@ -302,5 +308,5 @@ const mapScenery = (() => {
     c.fillRect(0, 0, 248, 248);
   };
   tower.src = 'assets/mill.webp';
-  return { create, drift };
+  return { create, drift, sails, fallingLeaves, beacon, breeze, part };
 })();

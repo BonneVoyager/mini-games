@@ -11,7 +11,14 @@ const trainSprites = (() => {
 
   // Under file:// the browser can block getImageData on local sprites.
   // Use canvas blending instead and cache only the liveries actually used.
-  const paints = { blue: '#0067fd', green: '#18bf0c', gold: '#00a400' };
+  const paints = {
+    blue: '#0067fd',
+    green: '#18bf0c',
+    gold: '#00a400',
+    pink: '#ff389a',
+    teal: '#00cec1',
+    violet: '#953dff'
+  };
   const variants = new Map();
   function recolor(car, color) {
     const source = sheets[car];

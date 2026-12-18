@@ -97,3 +97,17 @@ test('one finished route at Snowbell calls for the other train', () => {
   state.check.second.arrived = true;
   assert.equal(railStory.guidance(state), 'red');
 });
+
+test('winter introduces matching, crossings and bridges, then celebrates the fortieth ticket once', () => {
+  assert.equal(railStory.opening(puzzle(30)), 'stars');
+  assert.equal(railStory.opening(puzzle(34)), 'crossing');
+  assert.equal(railStory.opening(puzzle(37)), 'bridge');
+  const wrong = puzzle(36);
+  for (let id = 0; id < wrong.level.cols; id++) wrong.pieces[id] = 10;
+  wrong.check = tracks.trace(wrong.pieces, wrong.level);
+  assert.ok(!wrong.check.ready && wrong.check.wrongStation);
+  assert.equal(railStory.guidance(wrong), 'stars');
+  const final = { ...puzzle(39), first: true, celebration: 0 };
+  assert.equal(railStory.arrival(final), 'finale');
+  assert.equal(railStory.arrival({ ...final, first: false }), 'both');
+});

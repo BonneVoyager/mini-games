@@ -9,7 +9,7 @@ const railNames = (() => {
     { name: 'Dolina Koniczyn', goal: 'Zabierz króliczki do domu!' },
     { name: 'Zatoka Maskonurów', goal: 'Zbuduj mosty i zabierz maskonury!' },
     { name: 'Jesienny Las', goal: 'Dostarcz jabłka i odkryj tunele!' },
-    { name: 'Śnieżna Stacja', goal: 'Doprowadź oba pociągi na stację!' }
+    { name: 'Śnieżna Stacja', goal: 'Połącz gwiazdki i księżyce!' }
   ];
   const items = {
     house: 'Domek',
@@ -27,6 +27,9 @@ const railNames = (() => {
     blue: 'Niebieski pociąg',
     gold: 'Złoty pociąg',
     green: 'Zielony pociąg',
+    pink: 'Różowy pociąg',
+    teal: 'Turkusowy pociąg',
+    violet: 'Fioletowy pociąg',
     red: 'Czerwony pociąg',
     ticket: 'Złoty bilet',
     bun: 'Bułeczka',

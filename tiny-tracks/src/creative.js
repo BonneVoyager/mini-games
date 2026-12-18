@@ -122,7 +122,6 @@ const creative = (() => {
     ['fox', 'bakery', 'snowman']
   ];
   const awards = { apples: 6, puffin: 12, windmill: 15, fox: 21, bakery: 24, snowman: 30 };
-  const paint = ['red', 'blue', 'gold', 'green'];
   const find = (name) => document.getElementById('island-' + name);
   let canvas,
     ctx,
@@ -651,7 +650,7 @@ const creative = (() => {
     if (!section) init();
     if (active) close();
     tickets = ticketCount;
-    colors = paint.slice(0, 1 + Math.floor(tickets / 9));
+    colors = journey.colors(tickets);
     leave = () => {
       close();
       onLeave();
