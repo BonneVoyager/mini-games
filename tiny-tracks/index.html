@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Tiny Tracks</title>
+    <link rel="icon" href="assets/ticket.webp" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="map-icon" viewBox="0 0 48 48">
+        <path d="M3 11 15 5v32L3 43zm16-6 11 6v32l-11-6zm15 6 11-6v32l-11 6z" />
+      </symbol>
+      <symbol id="sound-icon" viewBox="0 0 48 48">
+        <path d="M5 16h7L24 6q4-3 4 2v32q0 5-4 2L12 32H5q-3 0-3-3V19q0-3 3-3" />
+        <path
+          fill="none"
+          stroke="currentColor"
+          stroke-width="4"
+          stroke-linecap="round"
+          d="M34 16q6 8 0 16M40 10q10 14 0 28"
+        />
+      </symbol>
+      <symbol id="bulb" viewBox="0 0 48 48">
+        <g stroke="currentColor" stroke-width="3.6" stroke-linecap="round">
+          <path fill="#ffce39" d="M18 35C18 27 11 28 11 19a13 13 0 0 1 26 0c0 9-7 9-7 16z" />
+          <path d="M20 40h8m-6 4h4M4 13l1 1m38 0 1-1M4 26l2-1m36 0 2 1" />
+          <path fill="none" stroke="white" d="M18 18q0-4 4-5" />
+        </g>
+      </symbol>
+      <symbol id="back" viewBox="0 0 48 48">
+        <path
+          d="M18 6q-2-2-4 0L2 17q-2 2 0 4l12 11q4 3 4-2v-6h13a6 6 0 1 1 0 12h-5a4.5 4.5 0 0 0 0 9h5a15.5 15.5 0 0 0 0-31H18z"
+        />
+      </symbol>
+      <symbol id="play" viewBox="0 0 48 48">
+        <path d="M12 9Q12 3 18 6L42 21Q46 24 42 27L18 42Q12 45 12 39Z" />
+      </symbol>
+      <symbol id="reset-icon" viewBox="0 0 48 48">
+        <path
+          d="M18 4v7c15-6 28 3 28 16A18 18 0 0 1 11 33a4 4 0 0 1 8-3 10 10 0 1 0-1-10v7q0 3-3 1L3 17q-2-2 0-4L15 2q3-2 3 2"
+        />
+      </symbol>
+    </svg>
+    <section id="world" aria-label="Tiny Tracks world map">
+      <div id="land">
+        <canvas id="express" aria-hidden="true"></canvas>
+        <button class="stop" id="clover"><span>Clover Valley</span></button>
+        <button class="stop" id="bay"><span>Puffin Bay</span></button>
+        <button class="stop" id="autumn"><span>Autumn Forest</span></button>
+        <button class="stop" id="workshop"><span>Creative Island</span></button>
+      </div>
+      <div id="tickets"><img src="assets/ticket.webp" alt="Golden tickets" /><span></span></div>
+      <button id="snow" hidden><img src="assets/snowman.webp" alt="" />Snowbell Junction</button>
+      <output id="locked" aria-live="polite" hidden></output>
+    </section>
+    <main hidden>
+      <canvas id="island" aria-hidden="true"></canvas>
+      <div
+        id="lawn"
+        role="group"
+        aria-label="Draw a track from the train to the station. Tap pieces to turn them."
+      ></div>
+      <header>
+        <button id="map" aria-label="World map" title="World map">
+          <svg><use href="#map-icon" /></svg>
+        </button>
+        <button id="restart" aria-label="Clear tracks" title="Clear tracks">
+          <svg><use href="#reset-icon" /></svg>
+        </button>
+        <div id="mission">
+          <span id="number"></span><span id="stops"></span><output id="message" aria-live="polite"></output>
+        </div>
+        <button id="hint" aria-label="Show a hint" title="Show the next piece">
+          <svg><use href="#bulb" /></svg>
+        </button>
+      </header>
+      <div id="tools" role="group" aria-label="Build tracks">
+        <button id="straight" aria-label="Straight track" aria-pressed="false" title="Straight track">
+          <canvas width="210" height="210"></canvas>
+        </button>
+        <button id="curve" aria-label="Curved track" aria-pressed="false" title="Curved track">
+          <canvas width="210" height="210"></canvas>
+        </button>
+        <button id="go" aria-label="Start the train" title="Start the train" hidden>
+          <svg><use href="#play" /></svg>
+        </button>
+        <button id="undo" aria-label="Undo" title="Undo">
+          <svg><use href="#back" /></svg>
+        </button>
+      </div>
+      <div id="finish" hidden>
+        <button id="prize" hidden>
+          <canvas width="160" height="160" hidden></canvas><img alt="" hidden />
+        </button>
+        <button id="replay" aria-label="Ride again" title="Ride again">
+          <svg><use href="#reset-icon" /></svg>
+        </button>
+        <button id="next">
+          <span>Next puzzle</span> <svg><use href="#play" /></svg>
+        </button>
+      </div>
+    </main>
+    <dialog id="routes" aria-labelledby="heading">
+      <button id="close" aria-label="Close">
+        <svg viewBox="0 0 48 48">
+          <path
+            d="M9 9l30 30M9 39 39 9"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="8"
+            stroke-linecap="round"
+          />
+        </svg>
+      </button>
+
+      <img id="mascot" alt="" />
+      <h1 id="heading">Tiny Tracks</h1>
+      <p id="subtitle"></p>
+      <div id="levels"></div>
+    </dialog>
+    <section id="creative" hidden aria-label="Creative Island">
+      <canvas
+        id="island-yard"
+        tabindex="0"
+        aria-label="Build your island. Draw a railway or tap to place a toy. Use arrows to move and space to place."
+      ></canvas>
+      <button id="island-map" aria-label="World map">
+        <svg><use href="#map-icon" /></svg>
+      </button>
+      <button id="island-color" aria-label="Change train color" hidden>
+        <canvas width="180" height="180"></canvas>
+      </button>
+      <output id="island-message" hidden></output>
+      <div id="island-dock">
+        <div id="island-tray" role="group" aria-label="Island toys">
+          <button data-toy="rail" aria-label="Draw tracks or tap to turn">
+            <canvas width="156" height="156"></canvas>
+          </button>
+          <button data-slot="0"></button>
+          <button data-slot="1"></button>
+          <button data-slot="2"></button>
+          <button id="island-more" aria-label="More toys">
+            <svg viewBox="0 0 48 48" fill="none">
+              <path
+                d="M8 9l14 15L8 39m18-30 14 15-14 15"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </button>
+        </div>
+        <div id="island-actions">
+          <button data-toy="erase" aria-label="Eraser">
+            <svg viewBox="0 0 48 48" stroke="#075858" stroke-width="3.5" stroke-linejoin="round">
+              <path fill="#fa8287" d="M4 28 26 6q3-3 6 0l11 11q3 3 0 6L23 43H13L4 34q-3-3 0-6Z" />
+              <path fill="#fffdf5" d="m4 28 10-10 17 17-8 8H13L4 34q-3-3 0-6Z" />
+              <path d="M20 43h24" />
+            </svg>
+          </button>
+          <button id="island-undo" aria-label="Undo">
+            <svg><use href="#back" /></svg>
+          </button>
+          <button id="island-run" aria-label="Start trains">
+            <svg><use href="#play" /></svg>
+            <svg viewBox="0 0 48 48" hidden><rect x="7" y="7" width="34" height="34" rx="8" /></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+    <button id="audio" aria-pressed="true" aria-label="Sound" title="Sound">
+      <svg><use href="#sound-icon" /></svg>
+    </button>
+    <script src="src/levels.js"></script>
+    <script src="src/rules.js"></script>
+    <script src="src/progress.js"></script>
+    <script src="src/music.js"></script>
+    <script src="src/audio.js"></script>
+    <script src="src/train.js"></script>
+    <script src="src/railway.js"></script>
+    <script src="src/scene.js"></script>
+    <script src="src/creative.js"></script>
+    <script src="src/map.js"></script>
+    <script src="src/controls.js"></script>
+    <script src="src/main.js"></script>
+  </body>
+</html>
