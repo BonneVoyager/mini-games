@@ -10,7 +10,7 @@ document.addEventListener('keydown', (e) => {
   const key = e.key;
   if (key === 'Escape') {
     e.preventDefault();
-    if (view === 'game') options(false);
+    if (view === 'game') options();
     else if (view !== 'home') $('#back').click();
     return;
   }

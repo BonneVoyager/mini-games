@@ -18,7 +18,6 @@ const paths = {
   arrow:
     'M2 10H14L9 5Q8 4 9 3L10.5 1.6Q11.4 .8 12.4 1.6L22 10.5Q23.5 12 22 13.5L12.4 22.4Q11.4 23.2 10.5 22.4L9 21Q8 20 9 19L14 14H2Q1 14 1 13V11Q1 10 2 10',
   star: 'M10.6 2Q12 -1 13.4 2L16 7.3 22 8.2Q24 8.5 22.8 10.5L18.3 15 19.3 21.3Q19.6 23.6 17.3 22.4L12 19.5 6.7 22.4Q4.4 23.6 4.7 21.3L5.7 15 1.2 10.5Q0 8.5 2 8.2L8 7.3Z',
-  levels: 'M1 14Q1 13 2 13H6V22H1ZM9 8Q9 7 10 7H14V22H9ZM17 3Q17 2 18 2H22V22H17Z',
   close:
     'M3 6Q2 5 3 4L4 3Q5 2 6 3L12 9 18 3Q19 2 20 3L21 4Q22 5 21 6L15 12 21 18Q22 19 21 20L20 21Q19 22 18 21L12 15 6 21Q5 22 4 21L3 20Q2 19 3 18L9 12Z',
   check: 'M2 13Q1 12 2 11L4 9Q5 8 6 9L10 13 18 4Q19 3 20 4L22 6Q23 7 22 8L11 20Q10 21 9 20Z',
@@ -133,7 +132,7 @@ function topbar() {
     $('#back').onclick = () => (view === 'pick' ? worldSelect() : homeScreen());
     $('#repeat').onclick = () => announce(true);
   }
-  $('#settings').onclick = () => options(false);
+  $('#settings').onclick = options;
 }
 function progress() {
   const k = Math.min(TOTAL, round + (phase === 'win' ? 1 : 0));
@@ -174,15 +173,36 @@ function homeScreen() {
       '"><button class="toy green" id="play">' +
       icon('play') +
       words.play +
-      '</button><button id="levels" class="toy">' +
-      icon('levels') +
-      words.level +
-      ' ' +
-      prefs.level +
-      '</button></div>'
+      '</button><div class="levels toy"></div></div>'
   );
   $('#play').onclick = worldSelect;
-  $('#levels').onclick = () => options(true);
+  setupLevels(scene);
+}
+function setupLevels(root) {
+  const group = root.querySelector('.levels');
+  group.setAttribute('aria-label', words.chooseLevel);
+  group.setAttribute('role', 'group');
+  group.innerHTML = words.levels
+    .map(
+      (name, i) =>
+        `<button data-level="${i + 1}" aria-pressed="${prefs.level === i + 1}" title="${words.levelHints[i]}">
+          <span>${icon('star').repeat(i + 1)}</span>${name}
+        </button>`
+    )
+    .join('');
+  for (const button of group.querySelectorAll('button')) {
+    button.onclick = () => {
+      if (panel.open) panel.close();
+      const level = Number(button.dataset.level);
+      if (level === prefs.level) return;
+      prefs.level = level;
+      save();
+      audio.effect('pick');
+      for (const entry of app.querySelectorAll('[data-level]'))
+        entry.setAttribute('aria-pressed', Number(entry.dataset.level) === level);
+      if (view === 'game') start(choice);
+    };
+  }
 }
 function announce(force = false) {
   if (view === 'game' && locked) return;
@@ -325,7 +345,7 @@ function changeLanguage(lang) {
     updateRoundText();
     position();
   }
-  options(false);
+  options();
   panel.querySelector('[data-lang="' + lang + '"]').focus({ preventScroll: true });
   if (view === 'home') return audio.speak('play');
 
@@ -339,74 +359,46 @@ function changeLanguage(lang) {
   };
 }
 
-function options(levelsOnly) {
+function options() {
   audio.stop();
   cancelDrag();
   panel.innerHTML =
     '<header><h2 id="heading">' +
-    (levelsOnly ? words.chooseLevel : words.settings) +
+    words.settings +
     '</h2><button class="close" aria-label="' +
     words.close +
     '">' +
     icon('close') +
-    '</button></header><div class="body' +
-    (levelsOnly ? '' : ' settings') +
-    '">' +
-    (levelsOnly
-      ? words.levels
-          .map(
-            (desc, i) =>
-              '<button class="setting ' +
-              (prefs.level === i + 1 ? 'current' : '') +
-              '" data-level="' +
-              (i + 1) +
-              '" aria-pressed="' +
-              (prefs.level === i + 1) +
-              '"><span>' +
-              words.level +
-              ' ' +
-              (i + 1) +
-              (prefs.level === i + 1 ? icon('check') : '') +
-              '</span><small>' +
-              desc +
-              '</small></button>'
-          )
-          .join('')
-      : languageButtons() +
-        [
-          ['voice', words.voice, 'speaker'],
-          ['sound', words.sound, 'star'],
-          ['music', words.music, 'music']
-        ]
-          .map(
-            ([key, title, ic]) =>
-              '<button class="setting" data-pref="' +
-              key +
-              '" aria-pressed="' +
-              prefs[key] +
-              '"><span>' +
-              icon(ic) +
-              title +
-              '</span><i></i></button>'
-          )
-          .join('') +
-        '<button class="setting" id="chooseLevel"><span>' +
-        icon('levels') +
-        words.level +
-        ' ' +
-        prefs.level +
+    '</button></header><div class="body">' +
+    languageButtons() +
+    '<div class="levels"></div>' +
+    [
+      ['voice', words.voice, 'speaker'],
+      ['sound', words.sound, 'star'],
+      ['music', words.music, 'music']
+    ]
+      .map(
+        ([key, title, ic]) =>
+          '<button class="setting" data-pref="' +
+          key +
+          '" aria-pressed="' +
+          prefs[key] +
+          '"><span>' +
+          icon(ic) +
+          title +
+          '</span><i></i></button>'
+      )
+      .join('') +
+    (view === 'game'
+      ? '<button class="setting" id="games"><span>' +
+        icon('grid') +
+        words.changeGame +
         '</span>' +
         icon('arrow') +
-        '</button>' +
-        (view === 'game'
-          ? '<button class="setting" id="games"><span>' +
-            icon('grid') +
-            words.changeGame +
-            '</span>' +
-            icon('arrow') +
-            '</button>'
-          : '')) +
+        '</button>'
+      : '') +
     '</div>';
+  setupLevels(panel);
   if (!panel.open) panel.showModal();
   notifyPicker();
   $('.close').onclick = () => panel.close();
@@ -429,24 +421,11 @@ function options(levelsOnly) {
         if (view === 'home') topbar();
       })
   );
-  if (!levelsOnly) $('#chooseLevel').onclick = () => options(true);
   if ($('#games'))
     $('#games').onclick = () => {
       panel.close();
       worldSelect();
     };
-  panel.querySelectorAll('[data-level]').forEach(
-    (b) =>
-      (b.onclick = () => {
-        panel.close();
-        if (+b.dataset.level === prefs.level) return;
-        prefs.level = +b.dataset.level;
-        save();
-        audio.effect('pick');
-        if (view === 'game') start(choice);
-        else if (view === 'home') homeScreen();
-      })
-  );
 }
 panel.addEventListener('click', (e) => {
   if (e.target === panel) {
