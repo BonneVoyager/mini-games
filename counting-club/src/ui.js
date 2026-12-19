@@ -144,6 +144,11 @@ function progress() {
       .join('');
   $('#progress').setAttribute('aria-label', words.progress(k, TOTAL));
 }
+function notifyPicker() {
+  if (window.name === 'mini-games') window.parent.postMessage({ gameMenu: view === 'home' && !panel.open }, '*');
+}
+panel.addEventListener('close', notifyPicker);
+
 function page(next, content) {
   activity++;
   wipeTimers();
@@ -151,6 +156,7 @@ function page(next, content) {
   cancelDrag();
   clearSky();
   view = next;
+  notifyPicker();
   app.dataset.view = view;
   app.dataset.game = view === 'game' ? world : '';
   backdrop();
@@ -402,6 +408,7 @@ function options(levelsOnly) {
           : '')) +
     '</div>';
   if (!panel.open) panel.showModal();
+  notifyPicker();
   $('.close').onclick = () => panel.close();
   panel.querySelectorAll('[data-lang]').forEach((button) => {
     button.onclick = () => changeLanguage(button.dataset.lang);

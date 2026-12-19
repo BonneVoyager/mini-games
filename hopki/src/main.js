@@ -96,6 +96,7 @@ const HopUI = (() => {
     byId('instruction').textContent = '';
     document.body.dataset.screen = name;
     home.hidden = name !== 'home';
+    if (window.name === 'mini-games') window.parent.postMessage({ gameMenu: !home.hidden }, '*');
     menu.hidden = name !== 'menu';
     stage.hidden = name !== 'play';
     languageButton.hidden = home.hidden;

@@ -3,6 +3,9 @@
 const worldMap = (() => {
   const page = document.getElementById('world');
   const dialog = document.getElementById('routes');
+  function notifyPicker() {
+    if (window.name === 'mini-games') window.parent.postMessage({ gameMenu: !page.hidden && !dialog.open }, '*');
+  }
   const express = document.getElementById('express');
   const stops = ['clover', 'bay', 'autumn', 'snow'].map((id) => document.getElementById(id));
   const workshop = document.getElementById('workshop');
@@ -215,10 +218,12 @@ const worldMap = (() => {
     }
     stop();
     dialog.showModal();
+    notifyPicker();
     (routes.querySelector('[aria-current]') || routes.firstElementChild).focus({ preventScroll: true });
   }
   function show(tickets, play, build) {
     page.hidden = false;
+    notifyPicker();
     status.hidden = true;
     document.querySelector('#tickets span').textContent = tickets + ' / ' + tracks.levels.length;
     function destination(btn, name, min, visit) {
@@ -251,11 +256,13 @@ const worldMap = (() => {
   }
   function hide() {
     page.hidden = true;
+    notifyPicker();
     stop();
     if (dialog.open) dialog.close();
   }
   document.getElementById('close').onclick = () => dialog.close();
   dialog.addEventListener('close', () => {
+    notifyPicker();
     if (page.hidden) return;
     stops[lastStop].focus({ preventScroll: true });
     resume();

@@ -20,6 +20,7 @@ function showPanel(parent) {
   $('#music').checked = prefs.music;
   if (parent) selectStage(prefs.stage);
   panel.showModal();
+  notifyPicker();
   panel.scrollTop = 0;
   $('#close').focus({ preventScroll: true });
 }
@@ -210,6 +211,7 @@ window.addEventListener('pagehide', () => menuMusic.pause());
 window.addEventListener('pageshow', syncMenuMusic);
 
 panel.addEventListener('close', () => {
+  notifyPicker();
   if (!inLesson() || panel.open || !activeStage(prefs).walk || activeStage(prefs).walk.answered) return;
   caption.textContent = lessonPrompt().text;
 });

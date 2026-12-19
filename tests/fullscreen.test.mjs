@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { runInNewContext } from 'node:vm';
+
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const source = html.match(/<script id="picker">([\s\S]*?)<\/script>/)[1];
+
+function picker({ supported = true, prefixed = false, denied = false } = {}) {
+  const calls = [];
+  const links = Array.from(html.matchAll(/<a href="([^"]+)">/g), ([, href]) => ({
+    href,
+    getAttribute: () => href,
+    querySelector: () => ({ textContent: href }),
+    focus() { this.focused = true; }
+  }));
+  const menu = { querySelectorAll: () => links };
+  const fullscreen = { setAttribute() {}, querySelector: () => ({ setAttribute() {} }) };
+  const games = { classList: { toggle() {} } };
+  const window = { addEventListener(name, fn) { this[name] = fn; } };
+  const history = {
+    pushState(state) { this.state = state; },
+    back() { this.state = null; window.popstate(); }
+  };
+  const body = { append(frame) { this.frame = frame; } };
+  const page = {};
+  const document = {
+    body, documentElement: page,
+    addEventListener: window.addEventListener,
+    getElementById: id => ({ fullscreen, games })[id],
+    querySelector: () => menu,
+    createElement: () => ({ contentWindow: {}, remove() { delete body.frame; } })
+  };
+  const change = prefixed ? 'webkitfullscreenchange' : 'fullscreenchange';
+  const element = prefixed ? 'webkitFullscreenElement' : 'fullscreenElement';
+  document[prefixed ? 'webkitFullscreenEnabled' : 'fullscreenEnabled'] = supported;
+  document[prefixed ? 'webkitExitFullscreen' : 'exitFullscreen'] = () => {
+    document[element] = null;
+    document[change]();
+  };
+  page[prefixed ? 'webkitRequestFullscreen' : 'requestFullscreen'] = async options => {
+    calls.push(options?.navigationUI);
+    if (denied) throw new Error('Fullscreen declined');
+    document[element] = page;
+    document[change]();
+  };
+  runInNewContext(source, { document, window, history });
+  return { links, menu, games, fullscreen, calls, window, document, body };
+}
+
+test('one fullscreen request spans all five games and returns to the selected card', async () => {
+  const { links, menu, games, fullscreen, calls, window, body } = picker();
+  assert.equal(links.length, 5);
+  assert.equal(calls.length, 0);
+  await fullscreen.onclick();
+  for (const link of links) {
+    let intercepted = false;
+    link.onclick({ preventDefault() { intercepted = true; } });
+    assert.ok(intercepted && menu.hidden && fullscreen.hidden);
+    assert.equal(body.frame.src, link.href);
+    assert.equal(body.frame.name, 'mini-games');
+    window.message({ source: {}, data: { gameMenu: true } });
+    assert.ok(games.hidden);
+    for (const gameMenu of [true, false, true]) {
+      window.message({ source: body.frame.contentWindow, data: { gameMenu } });
+      assert.equal(games.hidden, !gameMenu);
+    }
+    games.onclick();
+    assert.equal(body.frame, undefined);
+    assert.ok(!menu.hidden && games.hidden && link.focused);
+    assert.equal(fullscreen.title, 'Exit full screen');
+  }
+  await fullscreen.onclick();
+  assert.equal(fullscreen.title, 'Full screen');
+  assert.deepEqual(calls, ['hide']);
+});
+
+test('ordinary, modified, unsupported and declined clicks keep native game links', async () => {
+  const unavailable = picker({ supported: false });
+  assert.ok(unavailable.fullscreen.hidden);
+  unavailable.links[0].onclick({});
+  const refused = picker({ denied: true });
+  await refused.fullscreen.onclick();
+  assert.equal(refused.fullscreen.title, 'Full screen');
+  refused.links[0].onclick({});
+  const { links, fullscreen, body } = picker();
+  links[0].onclick({});
+  await fullscreen.onclick();
+  for (const modifier of ['ctrlKey', 'metaKey', 'altKey', 'shiftKey', 'button']) {
+    links[0].onclick({ [modifier]: true });
+  }
+  assert.equal(body.frame, undefined);
+});
+
+test('leaving fullscreen by a WebKit gesture keeps the running game and respects the exit', async () => {
+  const { links, fullscreen, body, document, window, games, calls } = picker({ prefixed: true });
+  await fullscreen.onclick();
+  links[0].onclick({ preventDefault() {} });
+  const current = body.frame;
+  document.webkitExitFullscreen();
+  assert.equal(body.frame, current);
+  window.message({ source: current.contentWindow, data: { gameMenu: true } });
+  games.onclick();
+  assert.equal(fullscreen.title, 'Full screen');
+  assert.equal(calls.length, 1);
+});

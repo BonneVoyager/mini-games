@@ -16,6 +16,12 @@ function syncMenuMusic() {
   }
 }
 
+function notifyPicker() {
+  if (window.name === 'mini-games') {
+    window.parent.postMessage({ gameMenu: !$('#welcome').hidden && !$('#panel').open }, '*');
+  }
+}
+
 function showScene(id) {
   sound.stop();
   for (const section of document.querySelectorAll('main > section')) {
@@ -33,6 +39,7 @@ function showScene(id) {
   $('#stage-label').textContent = 'Etap ' + prefs.stage + ' · ' + stages[prefs.stage].name;
   $('#play span').textContent = activeStage(prefs).walk ? 'Graj dalej' : 'Graj';
   if (id !== 'lesson') activity.replaceChildren();
+  notifyPicker();
   syncMenuMusic();
 }
 

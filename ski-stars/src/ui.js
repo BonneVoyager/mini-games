@@ -8,6 +8,7 @@ function panels(to) {
     for (const item of [...coverStars, ...snowPieces]) item.visible = to !== 'closet';
   }
   mode = to;
+  if (window.name === 'mini-games') window.parent.postMessage({ gameMenu: to === 'menu' }, '*');
   sound.menu((to === 'menu' || to === 'closet') && !document.hidden);
   for (const [id, show] of Object.entries({
     main: to === 'menu',
@@ -32,7 +33,6 @@ function home() {
   resize();
 }
 function start(n) {
-  fullScreen.onPlay();
   panels('run');
   bursts.length = sparkles.length = 0;
   cue = won = 0;
