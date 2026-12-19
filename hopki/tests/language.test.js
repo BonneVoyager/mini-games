@@ -8,7 +8,7 @@ const cheers = ['cheer', 'cheer-2', 'cheer-3', 'cheer-4', 'cheer-5'];
 
 test('both languages cover the same menus, activities and local recordings', () => {
   const games = Object.keys(labels.pl.games).sort();
-  assert.equal(games.length, 12);
+  assert.equal(games.length, 24);
   for (const language of ['pl', 'en']) {
     sound.setLanguage(language);
     const menu = labels[language];
@@ -70,7 +70,8 @@ test('each hard instruction matches a local recording in the selected language',
       assert.deepEqual(sound.prompt(id, 1), basic);
       assert.equal(basic.text, sound.prompts[id]);
       const hard = sound.prompt(id, 2);
-      const changed = !['free', 'mirror', 'story'].includes(id);
+      const changed = ['signs', 'odd', 'differences', 'maze', 'jigsaw', 'turn', 'strips',
+        'blocks', 'pattern', 'tangram', 'ice', 'sort', 'bridge'].includes(id);
       assert.equal(hard.text !== basic.text, changed);
       const folder = language === 'en' ? 'assets/audio/en/' : 'assets/audio/';
       assert.equal(hard.src, folder + (changed ? 'hard/' : '') + id + '.mp3');

@@ -42,9 +42,13 @@ const HopPuzzle = (() => {
     return strips;
   }
 
+  function pictureAt(index) {
+    const picture = pictures[index % pictures.length];
+    return { src: 'assets/' + picture.file + '.webp', name: picture.title };
+  }
+
   function create(game, level, round, random = Math.random) {
-    const picture = pictures[(game + round) % pictures.length];
-    const src = 'assets/' + picture.file + '.webp';
+    const { src, name } = pictureAt(game + round);
     if (game === 0) {
       const cols = level === 0 ? 3 : 4;
       const rows = level === 0 ? 2 : 3;
@@ -54,7 +58,7 @@ const HopPuzzle = (() => {
       const holes = level === 2
         ? slots.filter(i => i % cols !== guides[Math.floor(i / cols)])
         : slots.slice(0, level === 0 ? 2 : 5);
-      return { src, name: picture.title, cols, rows, holes };
+      return { src, name, cols, rows, holes };
     }
     if (game === 1) {
       const cols = [3, 4, 6][level];
@@ -165,7 +169,7 @@ const HopPuzzle = (() => {
   }
 
   function preview(game) {
-    const src = 'assets/' + pictures[game].file + '.webp';
+    const { src } = pictureAt(game);
     const img = `<image href="${src}" width="600" height="400"/>`;
     let art = img;
     if (game === 0) {
@@ -434,6 +438,6 @@ const HopPuzzle = (() => {
     else rectangles(options, task);
   }
 
-  return { start, preview, create, ordered, swap, rotate, canTurn, jigsawRound, outline };
+  return { start, preview, create, pictureAt, ordered, swap, rotate, canTurn, jigsawRound, outline, draggable };
 })();
 if (typeof module !== 'undefined') module.exports = HopPuzzle;

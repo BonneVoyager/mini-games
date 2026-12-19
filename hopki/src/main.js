@@ -24,10 +24,10 @@ const HopUI = (() => {
 
 (() => {
   const categories = [
-    { engine: HopColor, games: ['free', 'signs', 'mirror'] },
-    { engine: HopLogic, games: ['odd', 'differences', 'maze'] },
-    { engine: HopPuzzle, games: ['jigsaw', 'turn', 'strips'] },
-    { engine: HopBuild, games: ['blocks', 'pattern', 'story'] },
+    { base: HopColor, extra: HopColorExtra, games: ['free', 'signs', 'mirror', 'mix', 'recall', 'glass'] },
+    { base: HopLogic, extra: HopLogicExtra, games: ['odd', 'differences', 'maze', 'pairs', 'lights', 'detective'] },
+    { base: HopPuzzle, extra: HopPuzzleExtra, games: ['jigsaw', 'turn', 'strips', 'tangram', 'slide', 'layers'] },
+    { base: HopBuild, extra: HopBuildExtra, games: ['blocks', 'pattern', 'story', 'ice', 'sort', 'bridge'] },
   ];
   const byId = id => document.getElementById(id);
   const home = byId('home');
@@ -42,6 +42,7 @@ const HopUI = (() => {
   const levels = menu.querySelectorAll('.levels button');
   const rounds = {};
   let category;
+  let cleanup;
   let promptId;
   let language = 'pl';
   let labels;
@@ -83,7 +84,13 @@ const HopUI = (() => {
     showSound();
   }
 
+  function endActivity() {
+    cleanup?.();
+    cleanup = undefined;
+  }
+
   function screen(name) {
+    endActivity();
     HopSound.stop();
     promptId = null;
     byId('instruction').textContent = '';
@@ -109,9 +116,13 @@ const HopUI = (() => {
     return level === 2 && labels.hard[id] ? labels.hard[id] : labels.games[id];
   }
 
+  function engineFor(game) {
+    return game < 3 ? categories[category].base : categories[category].extra;
+  }
+
   function openMenu(i) {
     category = i;
-    const { engine, games } = categories[i];
+    const { games } = categories[i];
     screen('menu');
     document.body.dataset.category = i;
     heading.textContent = cards[i].textContent;
@@ -119,7 +130,7 @@ const HopUI = (() => {
     games.forEach((id, j) => {
       const button = document.createElement('button');
       button.className = 'choice';
-      button.innerHTML = `<span aria-hidden="true">${engine.preview(j)}</span><b>${activityName(id)}</b>`;
+      button.innerHTML = `<span aria-hidden="true">${engineFor(j).preview(j)}</span><b>${activityName(id)}</b>`;
       button.onclick = () => play(j);
       choices.append(button);
     });
@@ -143,8 +154,7 @@ const HopUI = (() => {
   }
 
   function play(game) {
-    const { engine, games } = categories[category];
-    const id = games[game];
+    const id = categories[category].games[game];
     screen('play');
     const round = rounds[id] || 0;
     promptId = id;
@@ -158,6 +168,7 @@ const HopUI = (() => {
     title(activityName(id));
     function win() {
       if (promptId !== id || stage.inert) return;
+      endActivity();
       rounds[id] = round + 1;
       stage.inert = true;
       promptId = null;
@@ -171,7 +182,7 @@ const HopUI = (() => {
       HopSound.chime([523, 659, 784, 1047]);
       celebrate();
     }
-    engine.start({ stage, level, game, round, language, title, win, good: () => HopSound.chime(), retry });
+    cleanup = engineFor(game).start({ stage, level, game, round, language, title, win, good: HopSound.chime, retry });
     HopSound.say(id, level);
   }
 

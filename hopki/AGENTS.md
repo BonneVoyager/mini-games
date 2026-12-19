@@ -6,9 +6,14 @@ The six images in `assets/renders/` are design references. They show the main me
 
 ## Activities and controls
 
-Each category has three activities with at least twelve boards per activity. `src/color.js` covers free coloring, matching symbols and symmetry. `src/logic.js` covers odd-one-out challenges, differences and mazes. `src/puzzle.js` cuts the same twelve pictures into jigsaw pieces, rotating tiles and swappable strips. `src/build.js` covers models, patterns and picture stories.
+Each category has six activities, three difficulty levels and at least twelve boards per activity. The first three activities use the base script and the next three use its companion. Both take the game index within the category.
 
-`src/main.js` handles menus, difficulty, sound settings and the end of each round. Each category supplies a preview and a start function. Game, level and round numbers start at zero. Keep the current board playable when the screen rotates. Make every drag optional and allow retries without a timer or penalty.
+- `src/color.js` covers free coloring, matching symbols and symmetry. `src/color-extra.js` covers mixing paints, color memory and stained glass.
+- `src/logic.js` covers odd-one-out challenges, differences and mazes. `src/logic-extra.js` covers pairs, firefly sequences and visual clues.
+- `src/puzzle.js` covers jigsaws, rotating tiles and swappable strips. `src/puzzle-extra.js` covers tangrams, sliding tiles and transparent layers. Sliding tiles share the twelve pictures in the base script.
+- `src/build.js` covers models, patterns and picture stories. `src/build-extra.js` covers ice cream orders, sorting and bridge building.
+
+`src/main.js` handles menus, difficulty, sound settings and the end of each round. Each category supplies a preview and a start function. Activities with timers return a cleanup function from start. Game, level and round numbers start at zero. Keep the current board playable when the screen rotates. Make every drag optional and allow retries without a timer or penalty.
 
 Polish is the default. The home screen language button displays the language it switches to. Keep menu labels in `src/labels.js` and activity-specific accessible labels in the corresponding game script. Pass the language to each activity independently of its game rules.
 
