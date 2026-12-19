@@ -1,5 +1,10 @@
 'use strict';
 
+// Mobile Safari can still start a pinch on a fixed-scale viewport.
+if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+  document.addEventListener('gesturestart', (event) => event.preventDefault(), { passive: false });
+}
+
 function resize() {
   W = innerWidth;
   H = innerHeight;

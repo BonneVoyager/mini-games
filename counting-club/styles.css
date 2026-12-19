@@ -19,6 +19,7 @@
   -webkit-user-select: none;
 }
 :root {
+  touch-action: pan-y;
   --ink: #562907;
   --mint: #047355;
   --edge: #994715;
@@ -51,7 +52,7 @@ button {
   border: 0;
   padding: 0;
   background: none;
-  touch-action: manipulation;
+  touch-action: pan-y;
   transition:
     scale 0.16s var(--ease),
     filter 0.16s,
@@ -103,7 +104,7 @@ p {
   height: 100dvh;
   isolation: isolate;
   overflow: hidden;
-  touch-action: manipulation;
+  touch-action: pan-y;
 }
 #backdrop,
 .outgoing,
