@@ -8,9 +8,12 @@ const HopLabels = {
     unmute: 'Włącz dźwięk',
     mute: 'Wycisz',
     repeat: 'Powtórz polecenie',
-    cheer: 'Brawo!',
     next: 'Dalej',
-    dinosaur: 'Pokoloruj dinozaura',
+    hard: {
+      odd: 'Znajdź 3 inne rybki',
+      differences: 'Znajdź 5 różnic',
+      maze: 'Zbierz 2 gwiazdki',
+    },
     games: {
       free: 'Po swojemu',
       signs: 'Według znaków',
@@ -35,9 +38,12 @@ const HopLabels = {
     unmute: 'Turn sound on',
     mute: 'Mute',
     repeat: 'Repeat instructions',
-    cheer: 'Great job!',
     next: 'Next',
-    dinosaur: 'Color the dinosaur',
+    hard: {
+      odd: 'Find 3 different fish',
+      differences: 'Find 5 differences',
+      maze: 'Collect 2 stars',
+    },
     games: {
       free: 'Free coloring',
       signs: 'Match the shapes',

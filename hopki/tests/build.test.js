@@ -1,24 +1,126 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { create, nextStep } = require('../src/build.js');
+const { create, attempt, storyCard } = require('../src/build.js');
 
-test('every Hopki building challenge has one correct option at each step and allows retries', () => {
+test('each difficulty cycles through twelve castle silhouettes, bead pairs and stories', () => {
+  for (const level of [0, 1, 2]) {
+    const castles = new Set(), pairs = new Set(), stories = new Set();
+    for (let round = 0; round < 12; ++round) {
+      // Ignore color, placement order and the order of the choices.
+      const { blocks } = create(0, level, round);
+      const outline = blocks.map(({ id, x, y, w, h }) => [id.split('-')[0], x, y, w, h].join()).sort();
+      castles.add(outline.join('|'));
+      const { sequence, holes } = create(1, level, round);
+      const visible = sequence.filter((_, i) => !holes.includes(i));
+      const shapes = new Set(visible.map(id => id.split('-')[0]));
+      assert.ok(shapes.size >= 2);
+      pairs.add([...shapes].sort().join());
+      stories.add(create(2, level, round).scene);
+    }
+    assert.equal(castles.size, 12);
+    assert.equal(pairs.size, 12);
+    assert.equal(stories.size, 12);
+    assert.deepEqual(create(0, level, 12).blocks, create(0, level, 0).blocks);
+    assert.deepEqual(create(1, level, 12).sequence, create(1, level, 0).sequence);
+    assert.equal(create(2, level, 12).scene, create(2, level, 0).scene);
+  }
+});
+
+test('each of the sixty story frames has distinct art and a label in both languages', () => {
+  const pictures = new Set();
+  for (let scene = 0; scene < 12; ++scene) {
+    const labels = { pl: new Set(), en: new Set() };
+    for (let frame = 0; frame < 5; ++frame) {
+      const pl = storyCard(scene, frame, 'pl');
+      const en = storyCard(scene, frame, 'en');
+      assert.equal(pl.art, en.art);
+      assert.match(pl.art, /^<svg .*<\/svg>$/s);
+      assert.doesNotMatch(pl.art, /undefined|NaN/);
+      assert.ok(pl.label.trim() && en.label.trim());
+      assert.notEqual(pl.label, en.label);
+      labels.pl.add(pl.label);
+      labels.en.add(en.label);
+      pictures.add(pl.art);
+    }
+    assert.equal(labels.pl.size, 5);
+    assert.equal(labels.en.size, 5);
+  }
+  assert.equal(pictures.size, 60);
+});
+
+test('all building challenges can be completed and lower levels still guide one step at a time', () => {
   for (const game of [0, 1, 2]) {
     for (const level of [0, 1, 2]) {
       for (let round = 0; round < 60; ++round) {
         const task = create(game, level, round);
-        let step = 0;
-        for (const tray of task.trays) {
+        const state = attempt(task, level);
+        for (const [step, tray] of task.trays.entries()) {
           assert.equal(new Set(tray).size, tray.length);
-          const moves = tray.filter(id => nextStep(task, step, id) > step);
-          assert.deepEqual(moves, [task.answer[step]]);
-          assert.equal(nextStep(task, step, 'unavailable'), step);
-          step = nextStep(task, step, moves[0]);
+          assert.equal(state.choose('unavailable'), 'reject');
+          if (level < 2) {
+            for (const id of tray) {
+              if (id !== task.answer[step]) assert.equal(state.choose(id), 'reject');
+            }
+          }
+          assert.equal(state.active, step);
+          const result = state.choose(task.answer[step]);
+          assert.equal(result, step === task.answer.length - 1 ? 'win' : 'placed');
         }
-        assert.equal(step, task.answer.length);
-        assert.equal(nextStep(task, step, undefined), step);
+        assert.deepEqual(state.picks, task.answer);
+        assert.equal(state.choose(undefined), 'reject');
       }
     }
+  }
+});
+
+test('hard boards accept any draft, then reopen only misplaced pieces until solved', () => {
+  for (const game of [0, 1, 2]) {
+    for (let round = 0; round < 12; round++) {
+      const task = create(game, 2, round);
+      const state = attempt(task, 2);
+      const draft = task.answer.slice();
+      const other = draft.findIndex(id => id !== draft[0]);
+      [draft[0], draft[other]] = [draft[other], draft[0]];
+      for (let i = 0; i < draft.length - 1; i++) {
+        assert.equal(state.choose(draft[i]), 'placed');
+        assert.equal(state.picks[i], draft[i]);
+        assert.ok(state.editable(i));
+        assert.equal(state.wrong.size, 0);
+      }
+      assert.equal(state.choose(draft.at(-1)), 'retry');
+      assert.deepEqual([...state.wrong], [0, other]);
+      assert.equal(state.active, 0);
+      for (const [i, id] of task.answer.entries()) {
+        assert.equal(state.picks[i], state.wrong.has(i) ? null : id);
+        assert.equal(state.edit(i), false);
+      }
+      assert.equal(state.choose(draft[0]), 'placed');
+      assert.equal(state.choose(draft[other]), 'retry');
+      assert.equal(state.choose(task.answer[0]), 'placed');
+      assert.equal(state.active, other);
+      assert.equal(state.choose(task.answer[other]), 'win');
+      assert.deepEqual(state.picks, task.answer);
+    }
+  }
+});
+
+test('editing one hard placement leaves its neighbors in place and the tray order unchanged', () => {
+  for (const game of [0, 1, 2]) {
+    const task = create(game, 2, 0);
+    const state = attempt(task, 2);
+    const { answer, trays } = task;
+    for (const tray of trays) assert.deepEqual(tray, trays[0]);
+    assert.ok(answer.every(id => trays[0].includes(id)));
+    state.choose(answer[0]);
+    state.choose(answer[1]);
+    assert.equal(state.used(answer[0]), game === 2);
+    if (game === 2) assert.equal(state.choose(answer[0]), 'reject');
+    assert.equal(state.edit(0), true);
+    assert.equal(state.active, 0);
+    assert.equal(state.used(answer[0]), false);
+    assert.equal(state.picks[1], answer[1]);
+    assert.equal(state.choose(answer[0]), 'placed');
+    assert.equal(state.active, 2);
   }
 });
 
@@ -41,7 +143,7 @@ test('castle choices start with distinct shapes, then require matching both shap
       trays.forEach((tray, i) => {
         const [shape, color] = answer[i].split('-');
         const pieces = tray.map(id => id.split('-'));
-        assert.equal(tray.length, 3 + level);
+        assert.equal(tray.length, [3, 4, 6][level]);
         assert.equal(pieces.filter(([s]) => s === shape).length, 1 + level);
         if (level > 0) assert.ok(pieces.some(([s, c]) => s !== shape && c === color));
       });

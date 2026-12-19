@@ -14,6 +14,10 @@ const HopSound = (() => {
     pattern: 'Który element będzie następny?',
     story: 'Wybieraj obrazki po kolei. Co było najpierw?',
     cheer: 'Brawo!',
+    'cheer-2': 'Super!',
+    'cheer-3': 'Hurra!',
+    'cheer-4': 'Świetnie!',
+    'cheer-5': 'Udało się!',
   };
   const en = {
     free: 'Pick a crayon and tap the picture. Tap the check mark when you finish.',
@@ -29,11 +33,53 @@ const HopSound = (() => {
     pattern: 'What comes next in the pattern?',
     story: 'Tap the pictures in order. What happened first?',
     cheer: 'Great job!',
+    'cheer-2': 'Awesome!',
+    'cheer-3': 'Hooray!',
+    'cheer-4': 'Well done!',
+    'cheer-5': 'You did it!',
+  };
+  const hard = {
+    pl: {
+      signs: 'Popatrz na oba znaki na balonie. Wybierz kredkę z taką samą parą znaków.',
+      odd: 'Znajdź trzy rybki, które różnią się od pozostałych. Zaznacz wszystkie trzy.',
+      differences: 'Porównaj oba obrazki. Zaznacz pięć różnic.',
+      maze: 'Pomóż myszce zebrać obie gwiazdki. Potem idź po ser.',
+      jigsaw: 'Wybierz puzzel i dotknij jego miejsca. Sprawdzimy trzy puzzle naraz.',
+      turn: 'Obracaj kafelki. Ułóż cały rząd, żeby go zatrzymać.',
+      strips: 'Zamieniaj paski miejscami. Popatrz na górę i dół obrazka.',
+      blocks: 'Popatrz na zamek. Dobierz wszystkie brakujące klocki.',
+      pattern: 'Przyjrzyj się koralikom. Uzupełnij cały wzór.',
+    },
+    en: {
+      signs: 'Look at both shapes on the balloon. Pick the crayon with the same pair of shapes.',
+      odd: 'Find three fish that look different from the rest. Tap all three.',
+      differences: 'Look at both pictures. Find and tap five differences.',
+      maze: 'Help the mouse collect both stars. Then go get the cheese.',
+      jigsaw: 'Pick a piece and tap where it goes. We will check three pieces at a time.',
+      turn: 'Turn the tiles. Finish a whole row to lock it in place.',
+      strips: 'Swap the strips. Look at the top and bottom of the picture.',
+      blocks: 'Look at the castle. Fill in all the missing blocks.',
+      pattern: 'Look at the beads. Fill in the whole pattern.',
+    },
   };
   let language = 'pl';
   let voice;
   let context;
   let muted = false;
+
+  // Keep the rotation across activities and remember it separately for each language.
+  const cheers = { pl: { remaining: [] }, en: { remaining: [] } };
+
+  function nextCheer() {
+    const bag = cheers[language];
+    if (!bag.remaining.length) {
+      bag.remaining = ['cheer', 'cheer-2', 'cheer-3', 'cheer-4', 'cheer-5'];
+    }
+    const choices = bag.remaining.filter(id => id !== bag.last);
+    bag.last = choices[Math.floor(Math.random() * choices.length)];
+    bag.remaining.splice(bag.remaining.indexOf(bag.last), 1);
+    return bag.last;
+  }
 
   function stop() {
     voice?.pause();
@@ -44,11 +90,19 @@ const HopSound = (() => {
     language = value === 'en' ? 'en' : 'pl';
   }
 
-  function say(id) {
+  function prompt(id, level) {
+    const special = level === 2 && hard[language][id];
+    const text = special || (language === 'en' ? en : pl)[id];
+    const folder = language === 'en' ? 'assets/audio/en/' : 'assets/audio/';
+    const src = folder + (special ? 'hard/' : '') + id + '.mp3';
+    return { text, src };
+  }
+
+  function say(id, level) {
     stop();
     if (muted) return;
     voice ??= new Audio();
-    voice.src = 'assets/audio/' + (language === 'en' ? 'en/' : '') + id + '.mp3';
+    voice.src = prompt(id, level).src;
     voice.play().catch(() => {});
   }
 
@@ -77,7 +131,7 @@ const HopSound = (() => {
 
   return {
     get prompts() { return language === 'en' ? en : pl; },
-    setLanguage, say, stop, chime, mute,
+    setLanguage, prompt, nextCheer, say, stop, chime, mute,
   };
 })();
 

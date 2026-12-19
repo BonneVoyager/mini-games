@@ -1,19 +1,20 @@
 @font-face {
   font-family: Fredoka;
-  src: url("vendor/fredoka/fredoka-latin-700-normal.woff2") format("woff2");
-  font-weight: 700;
+  src: url("vendor/fredoka/fredoka-latin-600-normal.woff2") format("woff2");
+  font-weight: 600;
   font-display: swap;
 }
 @font-face {
   font-family: Fredoka;
-  src: url("vendor/fredoka/fredoka-latin-ext-700-normal.woff2") format("woff2");
-  unicode-range: U+0100-024F;
-  font-weight: 700;
+  src: url("vendor/fredoka/polish-600.woff2") format("woff2");
+  unicode-range: U+0104-0107, U+0118-0119, U+0141-0144, U+015A-015B, U+0179-017C;
+  font-weight: 600;
   font-display: swap;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 :root {
+  touch-action: none;
   --ink: #06464a;
   --paper: #fff6e3;
   --yellow: #ffe48a;
@@ -27,9 +28,8 @@ body {
   margin: 0;
   background: #ffefd7;
   color: var(--ink);
-  font: 700 1rem/1.1 Fredoka, "Arial Rounded MT Bold", sans-serif;
+  font: 600 1rem/1.15 Fredoka, "Arial Rounded MT Bold", sans-serif;
   -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
   overflow: hidden;
@@ -55,7 +55,6 @@ button {
   border: none;
   background: none;
   padding: 0;
-  touch-action: manipulation;
 }
 button:disabled { cursor: default; }
 button:focus-visible, [role=button]:focus-visible {
@@ -82,7 +81,7 @@ header {
   gap: var(--edge);
 }
 #heading {
-  font-size: min(7.6vmin, 6vw);
+  font-size: min(7.6vmin, 5.85vw);
   outline: 0;
   margin: 0;
   display: flex;
@@ -90,10 +89,8 @@ header {
   align-items: center;
   gap: 3vw;
   text-align: center;
-  line-height: 1;
-  letter-spacing: -.025em;
+  line-height: 1.15;
 }
-.repeat { letter-spacing: inherit; }
 .round, .next {
   width: var(--control);
   height: var(--control);
@@ -175,8 +172,7 @@ header {
 .category span {
   width: 100%;
   padding: 1cqw 0 7cqw;
-  font-size: 15.7cqw;
-  letter-spacing: -.035em;
+  font-size: 15cqw;
 }
 @media (max-aspect-ratio: 6/5) {
   #home { gap: 2.5cqh; }
@@ -218,7 +214,7 @@ header {
 .choice:nth-child(3)::before { background:#b594e3e3; transform:rotate(-3deg); }
 .choice span { display: grid; width: 100%; aspect-ratio: 1; place-items: center; }
 .choice span > * { display: block; width: 100%; height: 100%; }
-.choice b { display: block; font-size: 11.6cqw; letter-spacing: -.03em; margin-top: 2cqw; }
+.choice b { display: block; font-size: 11.3cqw; font-weight: inherit; margin-top: 2cqw; }
 .levels {
   display: flex;
   background: #fff9ecbf;
@@ -370,6 +366,35 @@ header {
 .pz-board button[aria-pressed=true] { z-index: 1; transform: translateY(-1.5vmin); }
 .pz-board button span { transition: transform .24s; }
 .pz-board.pz-done button::after { display: none; }
+/* Choose and place three jigsaw pieces before checking the group. */
+.pz-level-2 .pz-hole.pz-pending {
+  fill: transparent;
+  stroke: #ffce40;
+  stroke-dasharray: none;
+  stroke-width: 4;
+}
+.pz-level-2 .pz-hole.pz-wrong { stroke: #cc4152; stroke-width: 5; }
+.pz-level-2 .pz-tray {
+  display: grid;
+  grid-template-rows: repeat(3, 1fr);
+  justify-items: center;
+  align-items: center;
+  height: 74cqh;
+  gap: 1.4cqh;
+}
+.pz-level-2 .pz-piece {
+  background: #e4f6ff69;
+  width: min(23cqh, 20cqw);
+  border-radius: 17%;
+  filter: none;
+}
+.pz-level-2 .pz-piece svg { pointer-events: none; filter: drop-shadow(0 .45vmin .32vmin #00446744); }
+.pz-level-2 .pz-piece[aria-pressed=true] {
+  background: var(--paper);
+  box-shadow: 0 0 0 .58vmin #fbac08;
+}
+.pz-level-2 .pz-piece:disabled { visibility: hidden; }
+.pz-level-2 .pz-piece:focus-visible { outline-offset: 6px; }
 .pz-drag { position: fixed !important; z-index: 5; pointer-events: none; opacity: .88; }
 @container (aspect-ratio < 6/5) {
   .pz-wrap { flex-direction: column; gap: 4cqh; }
@@ -380,10 +405,18 @@ header {
   .pz-level-2 .pz-hint { font-size: min(3.1cqh, 4.5cqw); }
   .pz-0.pz-level-2 .pz-side {
     display: flex;
+    flex-direction: column;
     width: auto;
     align-items: center;
   }
-  .pz-0.pz-level-2 .pz-tray { width: min(36cqw, 30cqh); }
+  .pz-0.pz-level-2 .pz-tray {
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: 1fr;
+    width: auto;
+    height: auto;
+    gap: 2cqw;
+  }
+  .pz-level-2 .pz-piece { width: min(21cqh, 27cqw); }
 }
 
 .pz-wrap:has(.pz-done, .pz-side:empty) .pz-side { display: none; }
@@ -413,7 +446,6 @@ header {
   max-width: 97cqw;
   max-height: 100%;
   overflow: hidden;
-  touch-action: manipulation;
   box-shadow: 0 .45cqh #cf852428;
 }
 .col-page [data-region] { cursor: pointer; transition: fill .14s; }
@@ -483,7 +515,7 @@ header {
 }
 .lg-fish-0 { --cols: 3; --rows: 2; }
 .lg-fish-1 { --cols: 4; --rows: 2; }
-.lg-fish-2 { --cols: 4; --rows: 3; }
+.lg-fish-2 { --cols: 4; --rows: 3; bottom: 9cqh; }
 .lg-fish button {
   width: calc(99.9% / var(--cols));
   height: calc(99% / var(--rows));
@@ -558,6 +590,53 @@ header {
   border-width: 0 0 min(.7cqh,1cqw) min(.7cqh,1cqw);
   transform: translateY(-12%) rotate(-45deg);
 }
+
+/* Group answers on the hardest observation boards. */
+.lg-fish-count {
+  position: absolute;
+  bottom: 1.5cqh;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.lg-count .lg-pick {
+  background: #195da9;
+  box-shadow: inset 0 0 0 min(.45cqw,.7cqh) white, 0 0 0 1px #195da9;
+}
+.lg-fish-2 button { position: relative; }
+.lg-card button[data-state], .lg-fish-2 button[data-state] {
+  --mark: #195da9;
+  opacity: 1;
+}
+.lg-card button[data-state=right], .lg-fish-2 button[data-state=right] { --mark: #087453; }
+.lg-card button[data-state=wrong], .lg-fish-2 button[data-state=wrong] { --mark: #bd3233; }
+.lg-fish-2 button[data-state] {
+  background: #ffffff94;
+  box-shadow: inset 0 0 0 min(.85cqw, 1cqh) var(--mark);
+}
+.lg-card button[data-state]::after {
+  border-color: var(--mark);
+  border-style: solid;
+}
+.lg-card button[data-state=pending]::after { border-style: dashed; }
+.lg-card button[data-state]::before, .lg-fish-2 button[data-state]::before {
+  position: absolute;
+  z-index: 1;
+  top: 5%;
+  right: 7%;
+  display: grid;
+  place-items: center;
+  font: bold clamp(14px, min(4.2cqh, 5cqw), 40px)/1 Arial, sans-serif;
+  content: "✓";
+  color: white;
+  width: 1.35em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--mark);
+  box-shadow: 0 0 0 .11em white;
+}
+.lg-card button[data-state=wrong]::before, .lg-fish-2 button[data-state=wrong]::before { content: "×"; }
+.lg-card button[data-state=pending]::before, .lg-fish-2 button[data-state=pending]::before { content: none; }
+
 .lg-grid {
   width: min(94cqw, 94cqh * var(--ratio));
   aspect-ratio: var(--ratio);
@@ -767,3 +846,27 @@ header {
 }
 .bl-game:has(.bl-tray:empty) { grid-template-rows: 100%; }
 .bl-game .bl-tray:empty { display: none; }
+
+/* The child can take back any unconfirmed item on the hard boards. */
+.bl-game [data-edit] { cursor: pointer; }
+.bl-hole.bl-wrong, .bl-frame.bl-wrong {
+  position: relative;
+  color: #b51b42;
+  border-color: #db2850;
+  background: #ffe8d9;
+}
+.bl-hole.bl-wrong::after, .bl-frame.bl-wrong::after {
+  content: '';
+  position: absolute;
+  right: 3%;
+  top: 3%;
+  width: 30%;
+  aspect-ratio: 1;
+  background: #cf2951 center / 56% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 3L13 13M3 13L13 3' fill='none' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
+  border-radius: 50%;
+}
+.bl-game .bl-wrong.bl-target {
+  background: white;
+  border-color: var(--ink);
+  color: var(--ink);
+}

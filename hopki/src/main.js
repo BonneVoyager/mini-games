@@ -1,3 +1,8 @@
+// Mobile Safari can still start a pinch on a fixed-scale viewport.
+if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+  document.addEventListener('gesturestart', (event) => event.preventDefault(), { passive: false });
+}
+
 const HopUI = (() => {
   const icons = {
     back: '<path d="M20 12H4m7-7-7 7 7 7"/>',
@@ -100,6 +105,10 @@ const HopUI = (() => {
     levels.forEach((button, i) => button.setAttribute('aria-pressed', level === i));
   }
 
+  function activityName(id) {
+    return level === 2 && labels.hard[id] ? labels.hard[id] : labels.games[id];
+  }
+
   function openMenu(i) {
     category = i;
     const { engine, games } = categories[i];
@@ -110,7 +119,7 @@ const HopUI = (() => {
     games.forEach((id, j) => {
       const button = document.createElement('button');
       button.className = 'choice';
-      button.innerHTML = `<span aria-hidden="true">${engine.preview(j)}</span><b>${labels.games[id]}</b>`;
+      button.innerHTML = `<span aria-hidden="true">${engine.preview(j)}</span><b>${activityName(id)}</b>`;
       button.onclick = () => play(j);
       choices.append(button);
     });
@@ -139,29 +148,31 @@ const HopUI = (() => {
     screen('play');
     const round = rounds[id] || 0;
     promptId = id;
-    byId('instruction').textContent = HopSound.prompts[id];
+    byId('instruction').textContent = HopSound.prompt(id, level).text;
     const title = text => {
       heading.innerHTML = '<button class="repeat"></button>';
       heading.firstChild.textContent = text;
       heading.firstChild.setAttribute('aria-label', text + '. ' + labels.repeat);
-      heading.firstChild.onclick = () => HopSound.say(id);
+      heading.firstChild.onclick = () => HopSound.say(id, level);
     };
-    title(id === 'free' ? labels.dinosaur : labels.games[id]);
+    title(activityName(id));
     function win() {
       if (promptId !== id || stage.inert) return;
       rounds[id] = round + 1;
       stage.inert = true;
       promptId = null;
-      heading.innerHTML = `<span class="praise">${HopUI.icon('star')} ${labels.cheer}</span>
+      const cheer = HopSound.nextCheer();
+      byId('instruction').textContent = '';
+      heading.innerHTML = `<span class="praise">${HopUI.icon('star')} ${HopSound.prompts[cheer]}</span>
         <button class="next">${labels.next} ${HopUI.icon('next')}</button>`;
       heading.lastElementChild.onclick = () => play(game);
       heading.lastElementChild.focus({ preventScroll: true });
-      HopSound.say('cheer');
+      HopSound.say(cheer);
       HopSound.chime([523, 659, 784, 1047]);
       celebrate();
     }
     engine.start({ stage, level, game, round, language, title, win, good: () => HopSound.chime(), retry });
-    HopSound.say(id);
+    HopSound.say(id, level);
   }
 
   function goBack() {
@@ -191,7 +202,7 @@ const HopUI = (() => {
     muted = !muted;
     save('muted', muted);
     showSound();
-    if (!muted && promptId) HopSound.say(promptId);
+    if (!muted && promptId) HopSound.say(promptId, level);
     else HopSound.chime();
   };
   cards.forEach((card, i) => {
@@ -205,6 +216,9 @@ const HopUI = (() => {
       level = i;
       save('level', i);
       showLevels();
+      categories[category].games.forEach((id, j) => {
+        choices.children[j].querySelector('b').textContent = activityName(id);
+      });
       HopSound.chime([523, 659, 784].slice(0, i + 1));
     };
   });

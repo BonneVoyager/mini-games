@@ -3,6 +3,15 @@ const HopPuzzle = (() => {
     { file: 'fox', title: { pl: 'Ułóż liska', en: 'Fox puzzle' } },
     { file: 'turtle', title: { pl: 'Ułóż żółwia', en: 'Turtle puzzle' } },
     { file: 'rocket', title: { pl: 'Ułóż rakietę', en: 'Rocket puzzle' } },
+    { file: 'penguin', title: { pl: 'Ułóż pingwina', en: 'Penguin puzzle' } },
+    { file: 'train', title: { pl: 'Ułóż pociąg', en: 'Train puzzle' } },
+    { file: 'bee', title: { pl: 'Ułóż pszczołę', en: 'Bee puzzle' } },
+    { file: 'dino', title: { pl: 'Ułóż dinozaura', en: 'Dinosaur puzzle' } },
+    { file: 'balloon', title: { pl: 'Ułóż balon', en: 'Balloon puzzle' } },
+    { file: 'boat', title: { pl: 'Ułóż żaglówkę', en: 'Sailboat puzzle' } },
+    { file: 'lion', title: { pl: 'Ułóż lwa', en: 'Lion puzzle' } },
+    { file: 'tractor', title: { pl: 'Ułóż traktor', en: 'Tractor puzzle' } },
+    { file: 'owl', title: { pl: 'Ułóż sowę', en: 'Owl puzzle' } },
   ];
 
   function shuffled(count, random) {
@@ -17,10 +26,14 @@ const HopPuzzle = (() => {
   // A cycle of n strips takes exactly n - 1 swaps to put back.
   // Choose the positions randomly, but avoid boards that are nearly solved.
   function mixStrips(level, random) {
-    const cols = [3, 5, 7][level];
-    const slots = shuffled(cols, random);
-    const strips = Array.from({ length: cols }, (_, i) => i);
-    const split = level === 2 ? 3 : 2;
+    const count = [3, 5, 10][level];
+    const slots = shuffled(count, random);
+    // Mix top and bottom even if the random shuffle would keep the rows apart.
+    if (level === 2 && slots.slice(0, 5).every(i => (i < 5) === (slots[0] < 5))) {
+      [slots[0], slots[5]] = [slots[5], slots[0]];
+    }
+    const strips = Array.from({ length: count }, (_, i) => i);
+    const split = level === 2 ? 5 : 2;
     for (const cycle of [slots.slice(0, split), slots.slice(split)]) {
       cycle.forEach((slot, i) => {
         strips[slot] = cycle[(i + 1) % cycle.length];
@@ -46,31 +59,83 @@ const HopPuzzle = (() => {
     if (game === 1) {
       const cols = [3, 4, 6][level];
       const rows = [2, 3, 4][level];
+      if (level === 2) {
+        // Keep one or two anchors in every row. Each row has several different
+        // orientations so giving all its pieces the same turn never solves it.
+        const patterns = [
+          [0, 3, 3, 2, 1, 2], [0, 3, 3, 3, 2, 1],
+          [0, 0, 3, 3, 2, 1], [0, 0, 3, 3, 2, 2],
+        ];
+        const angles = shuffled(rows, random).flatMap(row =>
+          shuffled(cols, random).map(i => patterns[row][i]));
+        return { src, cols, rows, angles, group: cols };
+      }
       const angles = Array(cols * rows).fill(0);
-      // Counts of tiles needing one, two or three turns. Keep hard to 30 taps.
-      const counts = [[3], [4, 4], [9, 6, 3]][level];
       const slots = shuffled(angles.length, random);
+      const counts = level === 0 ? [3] : [4, 4];
       counts.forEach((count, i) => {
         for (let n = 0; n < count; n++) angles[slots.pop()] = 3 - i;
       });
-      return { src, cols, rows, angles };
+      return { src, cols, rows, angles, group: 1 };
     }
     const strips = mixStrips(level, random);
-    return { src, cols: strips.length, rows: 1, strips };
+    const rows = level === 2 ? 2 : 1;
+    return { src, cols: strips.length / rows, rows, strips };
   }
 
   function ordered(strips) {
     return strips.every((id, i) => id === i);
   }
 
-  function rotate(angles, i) {
-    if (angles[i] % 4) angles[i]++;
+  function canTurn(angles, i, group) {
+    if (!angles[i]) return false; // Initial anchors never move.
+    const start = i - i % group;
+    return angles.slice(start, start + group).some(a => a % 4 !== 0);
+  }
+
+  function rotate(angles, i, group = 1) {
+    if (canTurn(angles, i, group)) angles[i]++;
     return angles.every(angle => angle % 4 === 0);
   }
 
   function swap(strips, i, j) {
     [strips[i], strips[j]] = [strips[j], strips[i]];
     return ordered(strips);
+  }
+
+  // Check a set of pieces together. Until then any placement is reversible.
+  function jigsawRound(holes, size) {
+    let remaining = holes.slice();
+    let tray = remaining.slice(0, size);
+    const placed = new Map();
+    const wrong = new Set();
+
+    function move(piece, slot) {
+      if (placed.has(slot)) {
+        const removed = placed.get(slot);
+        placed.delete(slot);
+        return { selected: removed };
+      }
+      if (!remaining.includes(slot) || !tray.includes(piece) || [...placed.values()].includes(piece)) return;
+      placed.set(slot, piece);
+      wrong.delete(slot);
+      if (placed.size < tray.length) {
+        return { selected: tray.find(id => ![...placed.values()].includes(id)) };
+      }
+      wrong.clear();
+      for (const [spot, id] of placed) {
+        if (spot !== id) wrong.add(spot);
+      }
+      remaining = remaining.filter(id => placed.get(id) !== id);
+      placed.clear();
+      tray = wrong.size ? tray.filter(id => remaining.includes(id)) : remaining.slice(0, size);
+      return { selected: tray[0], checked: true, done: !remaining.length };
+    }
+    return {
+      move, placed, wrong,
+      get tray() { return tray; },
+      get remaining() { return remaining; },
+    };
   }
 
   // Walk clockwise around the tile. Neighbours walk the same edge in reverse,
@@ -209,39 +274,80 @@ const HopPuzzle = (() => {
     if (level === 2) addHint(side, language);
     const tiles = Array.from({ length: rows * cols }, (_, i) => outline(i, cols, rows));
     const image = `<image href="${src}" width="600" height="400"/>`;
-    board.innerHTML = `<svg viewBox="0 0 600 400">${image}` + tiles.map((d, id) => {
-      if (!holes.includes(id)) return `<path class="pz-line" d="${d}"/>`;
+    const hard = level === 2;
+    const state = jigsawRound(holes, hard ? 3 : 1);
+    let selected = state.tray[0];
+    const english = language === 'en';
+
+    function drawSlot(d, id) {
+      if (!state.remaining.includes(id)) return `<path class="pz-line" d="${d}"/>`;
       const row = Math.floor(id / cols) + 1, col = id % cols + 1;
-      const label = language === 'en' ? `Row ${row}, spot ${col}` : `Rząd ${row}, miejsce ${col}`;
-      return `<path class="pz-hole" d="${d}" tabindex="0" role="button" data-slot="${id}"
+      let label = english ? `Row ${row}, spot ${col}` : `Rząd ${row}, miejsce ${col}`;
+      const placed = state.placed.get(id);
+      let art = '';
+      let style = 'pz-hole';
+      if (placed !== undefined) {
+        // Clip the attempted picture to the slot until the batch is checked.
+        const dx = (id % cols - placed % cols) * w;
+        const dy = (Math.floor(id / cols) - Math.floor(placed / cols)) * h;
+        art = `<clipPath id="slot-${id}"><path d="${d}"/></clipPath>
+          <g clip-path="url(#slot-${id})"><g transform="translate(${dx} ${dy})">${image}</g></g>`;
+        style += ' pz-pending';
+        label += english ? ', take back' : ', wyjmij puzzel';
+      } else if (state.wrong.has(id)) {
+        style += ' pz-wrong';
+        label += english ? ', try again' : ', spróbuj ponownie';
+      }
+      return art + `<path class="${style}" d="${d}" tabindex="0" role="button" data-slot="${id}"
         aria-label="${label}"/>`;
-    }).join('') + '</svg>';
-    function place(hole) {
-      if (Number(hole.dataset.slot) !== holes[0]) return retry(hole);
-      holes.shift();
-      hole.removeAttribute('tabindex');
-      hole.removeAttribute('role');
-      hole.removeAttribute('aria-label');
-      hole.removeAttribute('data-slot');
-      hole.setAttribute('class', 'pz-line');
-      if (!holes.length) {
+    }
+
+    function place(hole, piece = selected) {
+      const result = state.move(piece, Number(hole.dataset.slot));
+      if (!result) return;
+      if (!hard && state.wrong.size) return retry(hole);
+      if (result.done) {
         side.replaceChildren();
         board.innerHTML = `<img alt="" src="${src}">`;
         return win();
       }
-      good();
-      showPiece();
+      const keyboard = hole.matches(':focus-visible');
+      selected = result.selected;
+      render();
+      if (result.checked) {
+        if (state.wrong.size) retry(board);
+        else good();
+      }
+      if (keyboard) board.querySelector('.pz-hole:not(.pz-pending)').focus();
     }
-    function showPiece() {
-      const i = holes[0];
-      const x = i % cols * w, y = Math.floor(i / cols) * h;
-      tray.innerHTML = `<div class="pz-piece" style="aspect-ratio:${w + 84}/${h + 84}">
-        <svg viewBox="${x - 42} ${y - 42} ${w + 84} ${h + 84}">
-          <clipPath id="piece"><path d="${tiles[i]}"/></clipPath>
-          <g clip-path="url(#piece)">${image}</g>
-          <path class="pz-line" d="${tiles[i]}"/>
-        </svg></div>`;
-      draggable(tray.firstChild, '[data-slot]', place);
+
+    function render() {
+      board.innerHTML = `<svg viewBox="0 0 600 400">${image}${tiles.map(drawSlot).join('')}</svg>`;
+      tray.replaceChildren();
+      state.tray.forEach((id, index) => {
+        const x = id % cols * w, y = Math.floor(id / cols) * h;
+        const piece = document.createElement(hard ? 'button' : 'div');
+        piece.className = 'pz-piece';
+        piece.style.aspectRatio = (w + 84) + '/' + (h + 84);
+        const clip = hard ? 'piece-' + id : 'piece';
+        piece.innerHTML = `<svg viewBox="${x - 42} ${y - 42} ${w + 84} ${h + 84}">
+          <clipPath id="${clip}"><path d="${tiles[id]}"/></clipPath>
+          <g clip-path="url(#${clip})">${image}</g>
+          <path class="pz-line" d="${tiles[id]}"/>
+        </svg>`;
+        if (hard) {
+          piece.dataset.piece = id;
+          piece.disabled = [...state.placed.values()].includes(id);
+          piece.setAttribute('aria-pressed', id === selected);
+          piece.setAttribute('aria-label', (english ? 'Piece ' : 'Puzzel ') + (index + 1));
+        }
+        tray.append(piece);
+        draggable(piece, '[data-slot]', hole => place(hole, id), () => {
+          if (!hard) return;
+          selected = id;
+          for (const item of tray.children) item.setAttribute('aria-pressed', item === piece);
+        });
+      });
     }
     board.onclick = e => {
       if (e.target.hasAttribute('data-slot')) place(e.target);
@@ -252,10 +358,10 @@ const HopPuzzle = (() => {
         if (e.target.hasAttribute('data-slot')) place(e.target);
       }
     };
-    showPiece();
+    render();
   }
 
-  function rectangles({ stage, game, level, good, win, language }, { src, cols, rows, angles, strips }) {
+  function rectangles({ stage, game, level, good, win, language }, { src, cols, rows, angles, strips, group }) {
     const board = stage.querySelector('.pz-board');
     const side = stage.querySelector('.pz-side');
     const turning = game === 1;
@@ -284,7 +390,7 @@ const HopPuzzle = (() => {
         tile.style.backgroundPosition = x * 100 + '% ' + y * 100 + '%';
         if (turning) {
           tile.style.transform = 'rotate(' + angles[i] * 90 + 'deg)';
-          btn.disabled = angles[i] % 4 === 0;
+          btn.disabled = !canTurn(angles, i, group);
         } else btn.setAttribute('aria-pressed', selected === i);
       });
       if (done) {
@@ -303,7 +409,7 @@ const HopPuzzle = (() => {
       if (turning) {
         btn.onclick = () => {
           firstMove?.();
-          const done = rotate(angles, i);
+          const done = rotate(angles, i, group);
           update(done);
           if (!done && btn.disabled) good();
         };
@@ -328,6 +434,6 @@ const HopPuzzle = (() => {
     else rectangles(options, task);
   }
 
-  return { start, preview, create, ordered, swap, rotate, outline };
+  return { start, preview, create, ordered, swap, rotate, canTurn, jigsawRound, outline };
 })();
 if (typeof module !== 'undefined') module.exports = HopPuzzle;

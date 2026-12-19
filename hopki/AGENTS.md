@@ -6,7 +6,7 @@ The six images in `assets/renders/` are design references. They show the main me
 
 ## Activities and controls
 
-Each category has three activities. `src/color.js` covers free coloring, matching symbols and symmetry. `src/logic.js` covers odd-one-out challenges, differences and mazes. `src/puzzle.js` cuts the same three pictures into jigsaw pieces, rotating tiles and swappable strips. `src/build.js` covers models, patterns and picture stories.
+Each category has three activities with at least twelve boards per activity. `src/color.js` covers free coloring, matching symbols and symmetry. `src/logic.js` covers odd-one-out challenges, differences and mazes. `src/puzzle.js` cuts the same twelve pictures into jigsaw pieces, rotating tiles and swappable strips. `src/build.js` covers models, patterns and picture stories.
 
 `src/main.js` handles menus, difficulty, sound settings and the end of each round. Each category supplies a preview and a start function. Game, level and round numbers start at zero. Keep the current board playable when the screen rotates. Make every drag optional and allow retries without a timer or penalty.
 
