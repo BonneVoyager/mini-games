@@ -23,7 +23,7 @@ function resize() {
     cv.width = Math.round(W * r);
     cv.height = Math.round(H * r);
   }
-  const onCover = mode === 'menu' || mode === 'levels' || mode === 'closet';
+  const onCover = mode === 'menu' || mode === 'levels' || mode === 'closet' || mode === 'finish';
   if (onCover) {
     coverLayout();
     menuPose();
@@ -32,10 +32,7 @@ function resize() {
 }
 addEventListener('resize', () => {
   resize();
-  if (mode === 'finish') {
-    coverLayout();
-    backdrop(sky, stage, true);
-  } else if (mode === 'run' || mode === 'paused') worldPose();
+  if (mode === 'run' || mode === 'paused') worldPose();
   drawWorld();
 });
 function frame(now) {
@@ -55,6 +52,7 @@ function frame(now) {
           cheers(0.08 + Math.random() * 0.84, 0.126, 12);
       }
     }
+    animateSky?.();
     drawWorld();
     weather();
     effects(dt);

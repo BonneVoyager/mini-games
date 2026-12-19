@@ -22,9 +22,9 @@ let W,
   ctx = fx.getContext('2d');
 const uniforms = { sunset: { value: 0 }, moonlight: { value: 0 }, haze: { value: new T.Color(0xc0eaff) } };
 function lighting(index) {
-  uniforms.sunset.value = +(index === 1);
-  uniforms.moonlight.value = +(index === 2);
-  uniforms.haze.value.setHex([0xc2eaff, 0xffdbcd, 0x5969c7][index]);
+  uniforms.sunset.value = index === 3 ? 1.35 : +(index === 1);
+  uniforms.moonlight.value = index === 5 ? 0.76 : +(index === 2);
+  uniforms.haze.value.setHex([0xc2eaff, 0xffdbcd, 0x5969c7, 0xffce98, 0xacebff, 0x4768c3][index]);
 }
 const paint = new T.ShaderMaterial({
   uniforms,

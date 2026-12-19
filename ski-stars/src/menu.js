@@ -4,6 +4,8 @@ const coverStars = [0, 1, 2].map(() => place(cover, prizeModel, 0, 0, 0));
 const snowPieces = Array.from({ length: 88 }, (_, i) => make(cover, i < 19 ? lumpG : dotG, white));
 const introDust = seeded(284);
 const spray = snowPieces.map((o, i) => [introDust(), introDust(), introDust(), introDust()]);
+const coverGround = new T.PlaneGeometry(136, 122, 16, 24).rotateX(-PI / 2);
+const previewGround = new T.PlaneGeometry(90, 80, 10, 16).rotateX(-PI / 2);
 function cameraPlace(o, x, y, depth, r) {
   const fh = 2 * Math.tan((camera.fov * PI) / 360) * depth;
   o.position
@@ -16,10 +18,7 @@ function coverLayout() {
   setCam(39, 0, 3.54, 8.2, tall ? 0.008 : 0.08);
   decor.clear();
   const slope = tall ? 0.06 : 0.082;
-  const ground = new T.PlaneGeometry(136, 122, 16, 24);
-  ground.rotateX(-PI / 2);
-  ground.rotateZ(slope);
-  make(decor, ground, 0xd5e9ff, 0, -0.033, -53.36);
+  make(decor, coverGround, 0xd5e9ff, 0, -0.033, -53.36).rotation.z = slope;
   const add = (name, x, z, size, angle) => place(decor, name, x, slope * x - 0.09, z, size, angle);
   let r = seeded(9128);
   for (let i = 0; i < 28; i++) {
@@ -102,7 +101,7 @@ function menuPose(dt = 0) {
     o.scale.x *= 1.24;
   }
 }
-function preview(n) {
+function preview(n, buffer) {
   let thumb = $(levels[n].id).querySelector('canvas'),
     out = thumb.getContext('2d');
   let oldscene = scene,
@@ -115,9 +114,7 @@ function preview(n) {
   tall = false;
   backdrop(thumb, n, true);
   tall = prev;
-  let f = new T.PlaneGeometry(90, 80, 10, 16);
-  f.rotateX(-PI / 2);
-  make(scene, f, 0xd3eaff, 0, -0.017, -33);
+  make(scene, previewGround, n === 4 ? 0x85e2ff : n === 5 ? 0x96aaff : 0xd3eaff, 0, -0.017, -33);
   let rand = seeded(10);
   for (let i = -6; i <= 6; i++) {
     place(scene, 'tree', i * 2.7, 0, -12 - rand() * 6, 0.74 + 0.534 * rand());
@@ -125,7 +122,21 @@ function preview(n) {
   place(scene, 'spruce', -4.11, 0, -2, n ? 1.12 : 1.266, 0.2);
   place(scene, 'tree', 4.72, 0, -3, n ? 0.921 : 1.353, 0.2);
   place(scene, 'tree', -5.8, 0, -4, 1.4);
-  if (n === 2) {
+  if (n === 5) {
+    place(scene, 'crystals', 2.92, 0, 0.41, 1.18, -0.26);
+    place(scene, 'amethyst', -2.95, 0, -1.42, 0.87, 0.43);
+    place(scene, lantern, 1.23, 0, -2.1, 0.73);
+  } else if (n === 4) {
+    place(scene, 'iceArch', -0.7, 0, -5.95, 0.7);
+    place(scene, 'penguin', 1.37, 0, 1.16, 1.2, -0.29);
+    place(scene, 'penguin', 2.94, 0, 0.63, 0.79, -0.54);
+  } else if (n === 3) {
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 3; i++)
+        place(scene, 'bridgeRail', side * 2.42, 0, 0.45 - i * 4, 1);
+      place(scene, lantern, side * 2.42, 0, 2.45, 0.72);
+    }
+  } else if (n === 2) {
     place(scene, lantern, 2.38, 0, 1.3, 1.21, 0.2);
     place(scene, lantern, -2.31, 0, -0.331, 1.02, -0.31);
     place(scene, lightString, 0, 0, -4, 0.71);
@@ -149,11 +160,8 @@ function preview(n) {
     star.rotation.z = i * 0.217;
   }
   lighting(n);
-  let tmp = document.createElement('canvas');
-  tmp.width = 640;
-  tmp.height = 400;
-  softDraw(tmp);
-  out.drawImage(tmp, 0, 0);
+  softDraw(buffer);
+  out.drawImage(buffer, 0, 0);
   scene = oldscene;
   camera = oldCam;
   lighting(0);

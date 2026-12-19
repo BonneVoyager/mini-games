@@ -139,6 +139,89 @@ const models = (() => {
     }
     return bake(p);
   }
+  function bridgeRail() {
+    const p = group();
+    box(p, 0x7d3929, 0, 0.63, -2, 0.35, 1.56, 0.35);
+    box(p, 0xf6be57, 0, 1.21, -2, 0.4, 0.15, 0.4);
+    lump(p, white, 0, 1.43, -2, 0.28, 0.14, 0.28);
+    for (const y of [0.2, 1.09]) box(p, 0xc06331, 0, y, 0, 0.23, 0.22, 4.1);
+    for (const s of [-1, 1])
+      box(p, 0x94452c, s * 0.055, 0.65, 0, 0.11, 0.17, 4).rotation.x = s * 0.225;
+    box(p, white, 0, 1.23, 0, 0.24, 0.11, 4.08);
+    return bake(p);
+  }
+  function penguin() {
+    const p = group();
+    shade(p, 0, 0, 0.83, 0.58, 0.012, 0x528ccf, 0x9aeaff);
+    lump(p, navy, 0, 0.72, 0, 0.54, 0.68, 0.49);
+    lump(p, white, 0, 0.66, 0.19, 0.445, 0.54, 0.392);
+    lump(p, navy, 0, 1.31, 0, 0.56, 0.512, 0.537);
+    for (const s of [-1, 1]) {
+      lump(p, gold, s * 0.248, 0.103, 0.15, 0.214, 0.102, 0.353).rotation.y = s * 0.29;
+      lump(p, navy, s * 0.567, 0.892 + s * 0.195, 0, 0.12, 0.431, 0.203).rotation.z = -1.02;
+      lump(p, white, s * 0.166, 1.293, 0.26, 0.301, 0.341, 0.312);
+      lump(p, navy, s * 0.191, 1.36, 0.548, 0.059, 0.085, 0.051);
+      lump(p, white, s * 0.191 - 0.012, 1.391, 0.592, 0.018);
+      lump(p, 0xff92a1, s * 0.311, 1.255, 0.529, 0.077, 0.038, 0.022);
+      lump(p, pink, s * 0.527, 1.38, 0, 0.111, 0.176, 0.18);
+    }
+    lump(p, gold, 0, 1.241, 0.589, 0.122, 0.078, 0.126);
+    cyl(p, pink, 0, 0.995, 0.024, 0.555, 0.151);
+    box(p, pink, -0.216, 0.787, 0.547, 0.185, 0.419, 0.1).rotation.z = -0.21;
+    return bake(p);
+  }
+  function iceArch() {
+    const p = group();
+    // Both sides of the tunnel are faceted, so they also catch the light overhead.
+    const opening = [[-5.3, -1], [-5.4, 3.9], [-4.6, 6.2], [-2.2, 7.26], [0, 7.55],
+      [2.4, 7.22], [4.67, 6.1], [5.45, 3.6], [5.3, -1]];
+    const outline = [[-8.5, -1], [-8.32, 4.3], [-6.91, 7.4], [-3.83, 8.86], [0, 9.02],
+      [4.1, 8.86], [6.8, 7.59], [8.6, 3.98], [8.78, -1]];
+    const verts = [], colors = [], ix = [];
+    for (const [section, z, tint] of [
+      [opening, -1.65, 0x4871cc], [opening, 1.65, 0x4cd4fc],
+      [outline, 1.65, 0xd5ffff], [outline, -1.65, 0xa2e9ff]
+    ]) {
+      for (const [i, [x, y]] of section.entries()) {
+        const n = verts.length / 3, prev = n - section.length;
+        verts.push(x, y, z);
+        colors.push(...new T.Color(tint).multiplyScalar(i % 2 ? 0.83 : 1.09).toArray());
+        if (i && prev > 0) ix.push(n, prev, prev - 1, n, prev - 1, n - 1);
+      }
+    }
+    make(p, surface(verts, ix, colors), null);
+    for (let i = -4; i <= 4; i++) {
+      const drop = 0.68 + 0.31 * sin(i * 1.72);
+      make(p, new T.ConeGeometry(0.25, drop, 5), 0x96edff, i, 7.74 - 0.049 * i * i - drop * 0.5, 1.6)
+        .rotation.z = PI;
+    }
+    for (const s of [-1, 1]) {
+      lump(p, white, s * 2.45, 9.02, 0, 3.12, 0.491, 2.09);
+      lump(p, 0xe9fdff, s * 6.82, 0, 0, 1.93, 1.1, 2.23);
+    }
+    return bake(p);
+  }
+  function crystals(hue, tip) {
+    const p = group();
+    const verts = [], ix = [], colors = [];
+    for (const [x, h, radius, tilt] of [[0, 3.04, 0.59, 0.03], [-0.39, 1.91, 0.41, -0.33], [0.47, 1.46, 0.41, 0.425]]) {
+      for (const [rise, scale, color] of [[-0.18, 0.84, 0x3645af], [0.72, 1, hue], [1, 0, tip]]) {
+        for (let i = 0; i < 6; i++) {
+          const angle = TAU * i / 6, n = verts.length / 3;
+          verts.push(x + radius * scale * sin(angle) + tilt * rise * h, h * rise, radius * scale * cos(angle));
+          colors.push(...new T.Color(color).multiplyScalar(i % 2 ? 1.6 : 1.02).toArray());
+          if (rise > 0) {
+            const next = i === 5 ? n - 5 : n + 1;
+            ix.push(n - 6, next - 6, n);
+            if (scale) ix.push(next - 6, next, n);
+          }
+        }
+      }
+    }
+    make(p, surface(verts, ix, colors), null);
+    for (let s of [-1, 1]) lump(p, 0xebfbff, s * 0.57, 0, 0.22, 0.948, 0.358, 0.845);
+    return bake(p);
+  }
   function gate() {
     let p = group();
     for (let s of [-1, 1]) {
@@ -158,6 +241,11 @@ const models = (() => {
     cottage: cabin(0x0e9ca2),
     man: snowman(),
     fence: fence(),
+    bridgeRail: bridgeRail(),
+    penguin: penguin(),
+    iceArch: iceArch(),
+    crystals: crystals(0x20fac9, 0xcaffff),
+    amethyst: crystals(0xc456ff, 0xffe6ff),
     gate: gate()
   };
 })();

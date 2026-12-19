@@ -3,6 +3,33 @@
 let previewed = false;
 let mouseStart = null,
   last = 0;
+// Keep records for this session even if the browser blocks storage for local files.
+const records = levels.map((level) => {
+  try {
+    const saved = Number(localStorage.getItem('ski-stars.best.' + level.id));
+    if (!Number.isInteger(saved) || saved <= 0) return 0;
+    const limit = scoreLimit(starsFor(level));
+    // The rainbow star and diamond used to add up to six points on these trails.
+    const previousLimit = ['pine', 'village', 'moon'].includes(level.id) ? limit + 6 : limit;
+    if (saved <= previousLimit) return Math.min(saved, limit);
+  } catch { /* Storage is optional. */ }
+  return 0;
+});
+
+function showResult() {
+  const score = run.collected;
+  const improved = score > records[stage];
+  if (improved) {
+    records[stage] = score;
+    try {
+      localStorage.setItem('ski-stars.best.' + run.level.id, String(score));
+    } catch { /* Keep the in-memory best. */ }
+  }
+  $('result').hidden = false;
+  $('earned').textContent = score + ' / ' + run.maxScore;
+  $('record').classList.toggle('improved', improved);
+  $('bestLabel').textContent = improved ? 'New best!' : 'Best ' + records[stage];
+}
 function panels(to) {
   if (mode === 'closet' || to === 'closet') {
     for (const item of [...coverStars, ...snowPieces]) item.visible = to !== 'closet';
@@ -74,8 +101,7 @@ function finish() {
   panels('finish');
   $('modal').classList.add('done');
   $('heading').textContent = 'Hooray!';
-  $('result').hidden = false;
-  $('earned').textContent = run.collected + ' / ' + run.stars.length;
+  showResult();
   $('action').textContent = stage === levels.length - 1 ? 'LEVEL 1' : 'NEXT';
   cover.visible = true;
   course.visible = false;
@@ -87,8 +113,22 @@ function finish() {
 }
 function choose() {
   panels('levels');
+  levels.forEach(({ id }, n) => {
+    if (!records[n]) return;
+    const card = $(id);
+    let best = card.querySelector('.best');
+    if (!best) {
+      best = document.createElement('span');
+      best.className = 'best';
+      best.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><use href="#cupIcon"/></svg><span></span>';
+      card.append(best);
+    }
+    best.lastElementChild.textContent = records[n];
+    best.setAttribute('aria-label', 'Best ' + records[n]);
+  });
   if (!previewed) {
-    levels.forEach((_, n) => preview(n));
+    const buffer = document.querySelector('.level canvas').cloneNode();
+    levels.forEach((_, n) => preview(n, buffer));
     previewed = true;
   }
 }
@@ -174,7 +214,10 @@ addEventListener('keydown', (e) => {
     sound.init();
     if (mode === 'menu') start(0);
     else if (mode === 'paused' || mode === 'finish') resume();
-  } else if (mode === 'levels' && /^Digit[123]$/.test(k)) start(Number(k.slice(-1)) - 1);
+  } else if (mode === 'levels' && /^Digit[1-9]$/.test(k)) {
+    const index = Number(k.slice(-1)) - 1;
+    if (index < levels.length) start(index);
+  }
 });
 addEventListener('keyup', (e) => {
   if (keys[e.code]) $(keys[e.code]).classList.remove('down');

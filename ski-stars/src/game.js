@@ -13,9 +13,9 @@ function points(star) {
   const a = star.mesh.position.clone().project(camera);
   const x = clamp(0.5 + 0.5 * a.x, 0.11, 0.89),
     y = clamp(0.5 - 0.5 * a.y, 0.17, 0.76);
-  cheers(x, y, star.raised ? 28 : 12);
-  sparkles.push({ x, y, t: 0 });
-  sound.pick(star.raised, run.collected);
+  cheers(x, y, star.raised || star.kind !== 'star' ? 28 : 12);
+  if (star.points) sparkles.push({ x, y, t: 0, kind: star.kind });
+  sound.pick(star.raised, run.collected, star.kind);
 }
 
 function update(dt) {

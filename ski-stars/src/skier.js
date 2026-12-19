@@ -458,14 +458,18 @@ const girl = (() => {
       bake(pole);
       arms.push({ arm, pole });
     }
-    function pose(a, jump, lean, bend, menu) {
+    function pose(a, jump, lean, bend, menu, trick, progress) {
       const wave = sin(a * 3.25),
         wiggle = sin(a * 5),
         lift = menu ? 0.85 : jump;
+      // Take off and land with parallel skis. Lead the spin with the shoulders.
+      const spread = trick === 'spread' ? sin(PI * progress) ** 2 : 0;
+      const spin = trick === 'spin' ? progress : 0;
+      root.rotation.y = TAU * spin * spin * (3 - 2 * spin);
       pelvis.position.y = 0.018 * wave - 0.118 * bend + 0.035 * lift;
       torso.rotation.set(
         menu ? 0.108 : 0.214 - 0.24 * jump + 0.2 * bend,
-        menu ? 0.36 : -lean * 0.08,
+        menu ? 0.36 : -lean * 0.08 + 0.24 * sin(TAU * spin),
         menu ? -0.125 : -0.25 * lean + wave * 0.044 + 0.065 * jump
       );
       head.rotation.set(
@@ -489,17 +493,20 @@ const girl = (() => {
           0.36 * sin(a * 5 + i)
         );
         const leg = legs[i];
-        leg.position.y = lift * (0.073 + s * 0.075);
+        // Move each boot around its hip as the leg swings outward.
+        const opening = 0.48 * spread;
+        leg.position.x = s * (0.275 + 0.84 * sin(opening));
+        leg.position.y = lift * (0.073 + s * 0.075) + 0.84 * (1 - cos(opening));
         leg.rotation.set(
           -lift * (0.213 + s * 0.055),
-          -s * 0.047 + s * lift * 0.084 + lean * 0.073,
-          s * 0.04 * lift
+          -s * 0.047 + s * lift * 0.084 + lean * 0.073 + s * 0.31 * spread,
+          s * (0.04 * lift + opening)
         );
         let { arm, pole } = arms[i];
         arm.rotation.set(
           (menu ? -0.19 : 0.323) - 0.11 * s * wave - lift * (0.29 - 0.22 * s),
           -0.09 * s,
-          s * ((menu ? 0.065 : 0.33) + 0.075 * wave + 0.53 * lift) - 0.15 * lean
+          s * ((menu ? 0.065 : 0.33) + 0.075 * wave + 0.53 * lift + 0.42 * spread) - 0.15 * lean
         );
         const tip = v(
           s * (0.55 + lift * 0.221),
@@ -536,8 +543,9 @@ const girl = (() => {
     root.add(model.root);
   }
   dress();
-  function pose(a, jump, lean, bend, menu) {
-    model.pose(a, jump, lean, bend, menu);
+  const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)');
+  function pose(a, jump, lean, bend, menu, trick, progress) {
+    model.pose(a, jump, lean, bend, menu, reduced.matches ? '' : trick, progress);
   }
   return { root, pose, dress };
 })();

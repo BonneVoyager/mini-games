@@ -262,7 +262,7 @@ const sound = (() => {
         k = (beat >> 3) % 16,
         n = patterns[k][b],
         ch = chords[k],
-        key = [0, 3, -2][stage];
+        key = [0, 3, -2, -3, 2, -5][stage];
       if (n) {
         let h = freq(n + key);
         bell(musicBus, h, due, 0.074, 0.787);
@@ -278,8 +278,10 @@ const sound = (() => {
         brush(musicBus, 7690, 0.027, 0.099, due);
       }
       if (b === 7 && !n && k % 2) bell(musicBus, freq(ch[3] + key + 12), due, 0.017, 0.336);
-      if (stage === 2 && b % 2) bell(musicBus, freq(ch[1 + ((beat >> 1) % 3)] + key + 12), due, 0.019, 0.75);
-      due += [0.26, 0.239, 0.226][stage] * (b % 2 ? 0.867 : 1.133);
+      if ((stage === 2 || stage === 5) && b % 2)
+        bell(musicBus, freq(ch[1 + ((beat >> 1) % 3)] + key + 12), due, 0.019, 0.75);
+      if (stage === 4 && b === 6) bell(musicBus, freq(ch[2] + key + 24), due + 0.11, 0.016, 1.1);
+      due += [0.26, 0.239, 0.226, 0.255, 0.234, 0.222][stage] * (b % 2 ? 0.867 : 1.133);
       beat++;
     }
   }
@@ -318,10 +320,15 @@ const sound = (() => {
         bell(song ? musicBus : fxBus, 988, ac.currentTime + 0.158, 0.077, 0.467);
       }
     },
-    pick(high, collected) {
+    pick(high, collected, kind) {
       if (!ac) return;
       let t = ac.currentTime,
-        h = freq(79 + [0, 2, 5, 7, 9][(collected - 1) % 5]);
+        h = freq(79 + [0, 2, 5, 7, 9][(collected + 4) % 5]);
+      if (kind !== 'star') {
+        const notes = kind === 'magnet' ? [76, 69, 76] : kind === 'diamond' ? [74, 78, 81, 86] : [72, 76, 79, 83, 84];
+        notes.forEach((note, i) => bell(fxBus, freq(note), t + 0.061 * i, 0.074, 0.72));
+        return;
+      }
       bell(fxBus, h, t, 0.104, 0.495);
       bell(fxBus, h * 1.5, t + 0.082, 0.065, 0.515);
       if (high) bell(fxBus, h * 2, t + 0.173, 0.058, 0.62);

@@ -234,12 +234,15 @@ h2,
   margin: 0;
   text-align: center;
 }
-.choices {
-  display: flex;
-  gap: min(3.3vw, 1.25em);
-}
 #picker .board {
-  font-size: min(3.45vw, 4.5vh, 48px);
+  --card: min(27vw, 43vh, 460px);
+  font-size: calc(var(--card) / 10);
+  gap: 1.1em;
+}
+.choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.15em 1em;
 }
 .level {
   flex-direction: column;
@@ -251,15 +254,37 @@ h2,
     0 0.31em #244e93,
     0 0.5em 0.6em #1032773b;
   gap: 0.45em;
-  font-size: 0.95em;
+  white-space: nowrap;
+  font-size: 0.97em;
 }
 .level canvas {
   display: block;
-  width: min(26.5vw, 11.8em);
+  width: var(--card);
   height: auto;
   aspect-ratio: 1.6;
   border-radius: 0.82em;
   pointer-events: none;
+}
+.best, #record {
+  display: flex;
+  align-items: center;
+  border-radius: 2em;
+  gap: 0.24em;
+  padding: 0.21em 0.53em 0.21em 0.34em;
+  color: white;
+  background: #123b7d;
+  white-space: nowrap;
+}
+.best {
+  position: absolute;
+  right: 0.58em;
+  top: 0.58em;
+  font-size: 0.8em;
+  box-shadow: 0 0 0 0.1em white;
+}
+.best svg {
+  width: 1.24em;
+  height: 1.24em;
 }
 .num {
   position: absolute;
@@ -412,7 +437,8 @@ h2,
   display: flex;
   align-items: center;
   gap: 0.2em;
-  padding: 0.1em 0.58em 0.14em 0.31em;
+  padding: 0.1em 0.15em 0.14em 0.31em;
+  white-space: nowrap;
   border-radius: 2em;
   box-shadow:
     0 0.1em #79c7fb,
@@ -421,6 +447,19 @@ h2,
 #result svg {
   width: 1.4em;
   height: 1.4em;
+}
+#record {
+  font-size: 0.54em;
+  margin-left: 0.3em;
+  padding-block: 0.39em;
+}
+#record.improved {
+  background: linear-gradient(#1972dd, #164799);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #record.improved svg {
+    animation: pop 0.52s 0.25s both;
+  }
 }
 #modal.done {
   background: linear-gradient(90deg, #16478255, transparent);
@@ -490,25 +529,21 @@ h2,
 }
 @media (max-aspect-ratio: 1/1) {
   #picker .board {
-    font-size: min(5.35vw, 3.55vh);
-    gap: 1.55em;
+    --card: min(41vw, 31vh, 430px);
   }
   #picker h2 {
-    font-size: 1.6em;
+    font-size: 1.85em;
+  }
+  #picker:not([hidden]) ~ #sounds {
+    flex-direction: row;
   }
   .choices {
-    flex-direction: column;
-    gap: 1.25em;
+    grid-template-columns: repeat(2, 1fr);
   }
-  .level {
-    flex-direction: row;
-    width: min(78vw, 64vh);
-    justify-content: flex-start;
-    padding: 0.25em;
-    gap: 0.72em;
-  }
-  .level canvas {
-    width: min(33vw, 26vh);
+}
+@media (max-width: 430px) and (min-aspect-ratio: 3/5) and (max-aspect-ratio: 1/1) {
+  #picker h2 {
+    margin-right: 12vw;
   }
 }
 @media (max-aspect-ratio: 3/4) {
@@ -697,4 +732,13 @@ h2,
   #closetTitle { font-size: 1.85em; }
   #turnSkier { grid-row: 1; }
   #turnSkier .small { bottom: 8%; right: 7vw; }
+}
+@media (max-width: 650px) {
+  .look-panel { padding: .3em; }
+  #parts button { min-height: 44px; }
+  #parts,
+  #variants { gap: .16em; }
+}
+@media (orientation: landscape) and (max-width: 650px) {
+  #looks { --panel: min(51vw, 95vh); }
 }

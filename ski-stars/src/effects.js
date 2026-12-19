@@ -23,6 +23,7 @@ function weather() {
     ctx.arc(x, y, (0.58 + 1.66 * c * c) * k, 0, TAU);
     ctx.fill();
   }
+  if (mode === 'run') trailWeather();
 }
 function cheers(x, y, n = 15) {
   for (let i = 0; i < n; i++)
@@ -74,16 +75,33 @@ function effects(dt) {
     ctx.save();
     ctx.translate(mix(o.x * W, to.left + to.width / 2, t), mix(o.y * H, endY, t) - sin(t * PI) * arc);
     let r = mix(min(48, W * 0.07, H * 0.067), to.width / 2, t);
-    ctx.rotate(-0.43 * (1 - t));
-    ctx.beginPath();
-    starPts.forEach(([x, y]) => ctx.lineTo(x * r, -y * r));
-    ctx.closePath();
-    ctx.fillStyle = '#ffde14';
-    ctx.strokeStyle = '#ff9217';
     ctx.lineJoin = 'round';
-    ctx.lineWidth = r * 0.139;
-    ctx.stroke();
-    ctx.fill();
+    if (o.kind === 'diamond') {
+      ctx.font = '900 ' + r * 1.65 + 'px "Arial Rounded MT Bold", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.strokeStyle = '#11449a';
+      ctx.lineWidth = r * 0.24;
+      ctx.strokeText('+5', 0, 0);
+      ctx.fillStyle = '#fff';
+      ctx.fillText('+5', 0, 0);
+    } else {
+      ctx.rotate(-0.43 * (1 - t));
+      ctx.beginPath();
+      starPts.forEach(([x, y]) => ctx.lineTo(x * r, -y * r));
+      ctx.closePath();
+      ctx.fillStyle = '#ffde14';
+      ctx.strokeStyle = '#ff9217';
+      if (o.kind === 'rainbow') {
+        const colors = ctx.createLinearGradient(0, -r, 0, r);
+        rainbowColors.forEach((value, j) => colors.addColorStop(j / (rainbowColors.length - 1), '#' + value.toString(16)));
+        ctx.fillStyle = colors;
+        ctx.strokeStyle = '#773ed3';
+      }
+      ctx.lineWidth = r * 0.139;
+      ctx.stroke();
+      ctx.fill();
+    }
     ctx.restore();
   }
 }

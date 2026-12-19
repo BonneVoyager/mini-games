@@ -29,6 +29,13 @@ test('missing or invalid saved options fall back individually', () => {
   assert.deepEqual(wardrobe.read(JSON.stringify(look)), { ...original, hat: 4 });
 });
 
+test('outfits saved with a pet or in solo mode keep the five clothing choices', () => {
+  const look = { hat: 4, face: 2, hair: 1, outfit: 3, skis: 4 };
+  for (const pet of [-1, 0, 4]) {
+    assert.deepEqual(wardrobe.read(JSON.stringify({ ...look, pet })), look);
+  }
+});
+
 test('every option changes the skier without moving the root or keeping the previous model', () => {
   const scene = new T.Scene();
   const girl = runInNewContext(['rules', 'geometry', 'skier'].map(source).join('\n') + '\ngirl', {
