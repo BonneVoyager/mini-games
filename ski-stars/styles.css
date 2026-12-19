@@ -180,12 +180,20 @@ button.down {
   --edge: #f47d1e;
   --shade: #cb591d;
 }
-#choose {
+.purple {
+  --hi: #dc93ff;
+  --lo: #a361fa;
+  --edge: #8d40e7;
+  --shade: #6320b7;
+}
+#choose,
+#dress {
   font-size: calc(2.24 * var(--u));
   width: 9.1em;
   height: 2.4em;
 }
-#choose svg {
+#choose svg,
+#dress svg {
   width: 1.15em;
   height: 1.15em;
 }
@@ -359,9 +367,6 @@ h2,
   border: 4px solid white;
 }
 #jump {
-  position: absolute;
-  bottom: var(--safeB);
-  right: calc(var(--safeX) + 0.5vw);
   font-size: calc(var(--s) * 0.34);
   width: 5.1em;
   height: var(--s);
@@ -384,8 +389,7 @@ h2,
 #hint {
   position: absolute;
   bottom: 6.4%;
-  left: 50%;
-  transform: translateX(-50%);
+  right: calc(var(--safeX) + 0.5vw);
   font-size: clamp(22px, calc(2.1 * var(--u)), 38px);
   transition: opacity 0.28s;
   white-space: nowrap;
@@ -437,7 +441,7 @@ h2,
     transform: translateX(-50%);
     width: min(64vw, 34vh);
     justify-content: flex-end;
-    gap: 2.9vh;
+    gap: 1.8vh;
     padding-bottom: calc(var(--safeB) + 1vh);
   }
   #logo {
@@ -451,7 +455,8 @@ h2,
     font-size: min(7vw, 3.8vh);
     height: 2.05em;
   }
-  #stack #choose {
+  #stack #choose,
+  #stack #dress {
     font-size: min(5.2vw, 2.9vh);
     height: 2.2em;
   }
@@ -461,9 +466,6 @@ h2,
   #progress {
     left: 54%;
     width: 33vw;
-  }
-  #hint {
-    bottom: calc(var(--safeB) + 97px);
   }
   #modal.done {
     justify-content: center;
@@ -477,6 +479,13 @@ h2,
   }
   #modal.done .board h2 {
     display: none;
+  }
+}
+@media (max-aspect-ratio: 1/1), (max-width: 460px) {
+  #hint {
+    bottom: calc(var(--safeB) + 97px);
+    right: 50%;
+    transform: translateX(50%);
   }
 }
 @media (max-aspect-ratio: 1/1) {
@@ -519,7 +528,20 @@ h2,
     font-size: 21px;
   }
 }
-@media (max-width: 365px), (max-height: 490px) {
+/* Keep the left lane visible on small landscape screens. */
+@media (orientation: landscape) and (max-width: 700px) {
+  #jump {
+    width: var(--s);
+  }
+  #jump span {
+    display: none;
+  }
+  #jump svg {
+    width: 1.6em;
+    height: 1.6em;
+  }
+}
+@media (max-width: 365px), (max-height: 490px), (orientation: landscape) and (max-width: 700px) {
   #steer .small,
   #jump {
     --s: 58px;
@@ -527,11 +549,13 @@ h2,
   #steer {
     gap: 9px;
   }
-  .small {
-    --s: 40px;
-  }
   #hint {
     font-size: 17px;
+  }
+}
+@media (max-width: 365px), (max-height: 490px) {
+  .small {
+    --s: 40px;
   }
   #modal .board {
     gap: 0.7em;
@@ -545,10 +569,132 @@ h2,
     height: 2.23em;
     font-size: 5.3vh;
   }
-  #stack #choose {
+  #stack #choose,
+  #stack #dress {
     font-size: 4.1vh;
   }
   #count {
     font-size: 19px;
   }
+}
+
+/* The live skier and the large turn button share the open half of the screen. */
+#closet {
+  display: grid;
+  grid-template-columns: 53% 47%;
+  align-items: center;
+  justify-items: center;
+  background: linear-gradient(90deg, #0d4fac54, transparent 70%);
+}
+#looks {
+  --panel: min(48vw, 91vh, 860px);
+  width: var(--panel);
+  font-size: calc(var(--panel) / 20);
+  display: grid;
+  justify-items: center;
+  gap: 1.15em;
+}
+#closetTitle {
+  font-size: 2.2em;
+  transform: rotate(-3deg);
+}
+.look-panel {
+  width: 100%;
+  padding: .58em;
+  border-radius: 1.33em;
+  border: .17em solid white;
+  background: linear-gradient(#e9faff, #9dddfb);
+  box-shadow: 0 .24em #60b5e5, 0 .42em #236dbc, 0 .66em 1em #00347257;
+  display: grid;
+  gap: .76em;
+}
+#parts,
+#variants {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: .4em;
+}
+.look-panel button {
+  border-radius: .68em;
+  border: .11em solid white;
+  color: #16457c;
+  box-shadow: 0 .14em #56a8dd;
+  background: white;
+}
+.look-panel button:focus-visible { outline: 3px solid #082e6d; outline-offset: 3px; }
+#parts button {
+  flex-direction: column;
+  gap: .08em;
+  padding: .12em 0 .3em;
+  background: #d7efff;
+  border-color: #96d4f9;
+}
+#parts button[aria-pressed=true] {
+  border-color: #fff;
+  background: #ffc939;
+  box-shadow: 0 .16em #d07b09;
+}
+#parts span { font-size: max(11px, .7em); }
+#parts svg { width: 2.15em; height: 2.15em; }
+#variants button {
+  aspect-ratio: 1;
+  padding: .08em;
+}
+#variants button[aria-pressed=true] {
+  background: #f0ffe5;
+  border-color: #59bf22;
+  box-shadow: 0 .14em #228726;
+}
+#variants svg { width: 100%; height: auto; }
+#variants .picked {
+  display: none;
+  color: white;
+  border-radius: 50%;
+  position: absolute;
+  width: 1.18em;
+  height: 1.18em;
+  padding: .11em;
+  background: #40b31d;
+  border: .095em solid #fff;
+  right: -.2em;
+  bottom: -.24em;
+}
+#variants button[aria-pressed=true] .picked { display: block; }
+#dressed {
+  font-size: 1.15em;
+  min-height: 44px;
+  min-width: 130px;
+  margin-top: .2em;
+}
+#turnSkier {
+  width: 100%;
+  height: 100%;
+  transform: none;
+  outline-offset: -9px;
+}
+#turnSkier .small {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  --s: clamp(48px, 8vmin, 92px);
+  right: max(5vw, var(--safeX));
+  bottom: max(9vh, var(--safeB));
+}
+#turnSkier svg { width: 1.32em; height: 1.32em; }
+#turnSkier:active .small { transform: translateY(3px); }
+@media (max-aspect-ratio: 1/1) {
+  #closet {
+    grid-template-columns: 100%;
+    grid-template-rows: 52% 48%;
+    background: linear-gradient(0deg, #0d4fac54, transparent 63%);
+  }
+  #looks {
+    --panel: min(92vw, 53vh);
+    grid-row: 2;
+    gap: .87em;
+    padding-bottom: var(--safeB);
+  }
+  #closetTitle { font-size: 1.85em; }
+  #turnSkier { grid-row: 1; }
+  #turnSkier .small { bottom: 8%; right: 7vw; }
 }

@@ -5,6 +5,7 @@ const sparkles = [],
   bursts = [];
 function weather() {
   ctx.clearRect(0, 0, W, H);
+  if (mode === 'closet') return;
   const menu = mode === 'menu' || mode === 'levels';
   const k = min(W, H) / 745;
   for (let [a, b, c] of flakes) {

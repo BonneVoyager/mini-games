@@ -28,15 +28,17 @@ function backdrop(can, level, home) {
     g.ellipse(x, y, s, k, 0, 0, TAU);
     g.fill();
   }
-  g.fillStyle = gradient(
-    0,
-    base,
-    night
-      ? ['#171248', '#2c398e', '#6057cc', '#9a8dfb']
-      : evening
-        ? ['#705aca', '#e097de', '#ffb18e', '#ffeeb3']
-        : ['#209cf3', '#52caff', '#87e1ff', '#ebffff']
-  );
+  const skyColors = night
+    ? ['#171248', '#2c398e', '#6057cc', '#9a8dfb']
+    : evening
+      ? ['#705aca', '#e097de', '#ffb18e', '#ffeeb3']
+      : ['#209cf3', '#52caff', '#87e1ff', '#ebffff'];
+  if (can === sky) {
+    document.querySelector('meta[name="theme-color"]').content = skyColors[0];
+    document.documentElement.style.backgroundColor = skyColors[0];
+    document.body.style.backgroundColor = skyColors[0];
+  }
+  g.fillStyle = gradient(0, base, skyColors);
   g.fillRect(0, 0, w, h);
   if (night) {
     const rng = seeded(71);

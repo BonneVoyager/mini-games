@@ -4,14 +4,18 @@ let previewed = false;
 let mouseStart = null,
   last = 0;
 function panels(to) {
+  if (mode === 'closet' || to === 'closet') {
+    for (const item of [...coverStars, ...snowPieces]) item.visible = to !== 'closet';
+  }
   mode = to;
-  sound.menu(to === 'menu' && !document.hidden);
+  sound.menu((to === 'menu' || to === 'closet') && !document.hidden);
   for (const [id, show] of Object.entries({
     main: to === 'menu',
+    closet: to === 'closet',
     picker: to === 'levels',
     hud: to === 'run',
     modal: to === 'paused' || to === 'finish',
-    sounds: to !== 'run'
+    sounds: to !== 'run' && to !== 'closet'
   }))
     $(id).hidden = !show;
   for (let a of ['left', 'right', 'jump']) $(a).classList.remove('down');
@@ -28,6 +32,7 @@ function home() {
   resize();
 }
 function start(n) {
+  fullScreen.onPlay();
   panels('run');
   bursts.length = sparkles.length = 0;
   cue = won = 0;
@@ -97,6 +102,15 @@ function button(id, act) {
 }
 button('play', () => start(0));
 button('choose', choose);
+function closeCloset() {
+  panels('menu');
+  $('dress').focus({ preventScroll: true });
+}
+button('dress', () => {
+  panels('closet');
+  wardrobe.open();
+});
+button('dressed', closeCloset);
 button('pause', pause);
 levels.forEach((level, n) => button(level.id, () => start(n)));
 button('home', home);
@@ -121,7 +135,7 @@ addEventListener('pointerdown', (e) => {
   mouseStart = { x: e.clientX, y: e.clientY, id: e.pointerId };
 });
 addEventListener('pointerup', (e) => {
-  if (mode === 'menu' && !e.target.closest?.('button')) sound.init();
+  if ((mode === 'menu' || mode === 'closet') && !e.target.closest?.('button')) sound.init();
   if (mode !== 'run' || !mouseStart || e.pointerId !== mouseStart.id) return;
   let dx = e.clientX - mouseStart.x,
     dy = e.clientY - mouseStart.y;
@@ -145,6 +159,7 @@ addEventListener('keydown', (e) => {
   if (k === 'Escape' || k === 'KeyP') {
     if (mode === 'run') pause();
     else if (mode === 'paused') resume();
+    else if (mode === 'closet') closeCloset();
     else if (mode === 'levels' || mode === 'finish') home();
     return;
   }
@@ -167,6 +182,6 @@ addEventListener('keyup', (e) => {
 addEventListener('blur', pause);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause();
-  if (mode === 'menu') sound.menu(!document.hidden);
+  if (mode === 'menu' || mode === 'closet') sound.menu(!document.hidden);
 });
 addEventListener('contextmenu', (e) => e.preventDefault());

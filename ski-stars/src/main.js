@@ -23,11 +23,12 @@ function resize() {
     cv.width = Math.round(W * r);
     cv.height = Math.round(H * r);
   }
-  if (mode === 'menu' || mode === 'levels') {
+  const onCover = mode === 'menu' || mode === 'levels' || mode === 'closet';
+  if (onCover) {
     coverLayout();
     menuPose();
   }
-  backdrop(sky, stage, mode === 'menu' || mode === 'levels');
+  backdrop(sky, stage, onCover);
 }
 addEventListener('resize', () => {
   resize();
@@ -44,8 +45,8 @@ function frame(now) {
     time += dt;
     sound.tick();
     if (mode === 'run') update(dt);
-    if (mode === 'menu' || mode === 'finish') {
-      menuPose();
+    if (mode === 'menu' || mode === 'closet' || mode === 'finish') {
+      menuPose(dt);
       if (mode === 'finish') {
         if (tall) girl.root.position.y += 0.481;
         let prev = won;
@@ -60,6 +61,7 @@ function frame(now) {
   }
   requestAnimationFrame(frame);
 }
+wardrobe.init();
 home();
 drawWorld();
 weather();

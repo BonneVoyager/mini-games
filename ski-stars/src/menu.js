@@ -54,12 +54,22 @@ function coverLayout() {
     );
   }
 }
-function menuPose() {
+function menuPose(dt = 0) {
+  const dressing = mode === 'closet';
+  if (dressing) {
+    const size = tall ? min(0.113, (W / H) * 0.22) : min(0.196, (W / H) * 0.125);
+    cameraPlace(girl.root, tall ? 0.5 : 0.754, tall ? 0.269 : 0.51, 7.3, size);
+    girl.root.rotation.set(0.04, wardrobe.turn(dt) - 0.73, 0.035, 'ZXY');
+    const center = v(0, 1.37, 0).multiplyScalar(girl.root.scale.x);
+    girl.root.position.sub(center.applyQuaternion(girl.root.quaternion));
+    girl.pose(time, 0, 0, 0, true);
+    return;
+  }
   const bob = 0.009 * sin(time * 2.87),
     k = clamp(W / H / 1.53, 0.76, 1.06);
   const x = tall ? 0.512 : 0.7,
-    y = tall ? 0.519 : 0.505,
-    sz = tall ? min(0.141, (W / H) * 0.235) : 0.2 * k;
+    y = tall ? (mode === 'menu' ? 0.48 : 0.519) : 0.505,
+    sz = tall ? min(mode === 'menu' ? 0.128 : 0.141, (W / H) * 0.235) : 0.2 * k;
   cameraPlace(girl.root, x, y, 7.3, sz);
   let center = v(0, 1.374, 0);
   girl.root.rotation.order = 'ZXY';
