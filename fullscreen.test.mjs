@@ -3,20 +3,21 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 
-const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
 const source = html.match(/<script id="picker">([\s\S]*?)<\/script>/)[1];
 
 function picker({ supported = true, prefixed = false, denied = false } = {}) {
   const calls = [];
-  const links = Array.from(html.matchAll(/<a href="([^"]+)">/g), ([, href]) => ({
+  const links = Array.from(html.matchAll(/<a href="([^"]+)"([^>]*)>/g), ([, href, attrs]) => ({
     href,
+    relList: { contains: token => attrs.match(/rel="([^"]+)"/)?.[1].split(' ').includes(token) },
     getAttribute: () => href,
     querySelector: () => ({ textContent: href }),
     focus() { this.focused = true; }
   }));
   const menu = { querySelectorAll: () => links };
   const fullscreen = { setAttribute() {}, querySelector: () => ({ setAttribute() {} }) };
-  const games = { classList: { toggle() {} } };
+  const games = {};
   const window = { addEventListener(name, fn) { this[name] = fn; } };
   const history = {
     pushState(state) { this.state = state; },
@@ -48,17 +49,20 @@ function picker({ supported = true, prefixed = false, denied = false } = {}) {
   return { links, menu, games, fullscreen, calls, window, document, body };
 }
 
-test('one fullscreen request spans all five games and returns to the selected card', async () => {
+test('one fullscreen request spans all local games and returns to the selected card', async () => {
   const { links, menu, games, fullscreen, calls, window, body } = picker();
-  assert.equal(links.length, 5);
+  const local = links.filter(link => link.href.endsWith('/index.html'));
+  assert.equal(local.length, 6);
+  assert.ok(local.some(link => link.href === 'dress-up-friends/index.html'));
   assert.equal(calls.length, 0);
   await fullscreen.onclick();
-  for (const link of links) {
+  for (const link of local) {
     let intercepted = false;
     link.onclick({ preventDefault() { intercepted = true; } });
     assert.ok(intercepted && menu.hidden && fullscreen.hidden);
     assert.equal(body.frame.src, link.href);
     assert.equal(body.frame.name, 'mini-games');
+    assert.equal(games.className, link.href.split('/')[0]);
     window.message({ source: {}, data: { gameMenu: true } });
     assert.ok(games.hidden);
     for (const gameMenu of [true, false, true]) {
@@ -73,6 +77,17 @@ test('one fullscreen request spans all five games and returns to the selected ca
   await fullscreen.onclick();
   assert.equal(fullscreen.title, 'Full screen');
   assert.deepEqual(calls, ['hide']);
+});
+
+test('Klarowanki stays a direct web link even in fullscreen', async () => {
+  const { links, menu, body, fullscreen } = picker();
+  assert.equal(links.length, 7);
+  const book = links.at(-1);
+  assert.equal(book.href, 'https://klario.pages.dev/');
+  await fullscreen.onclick();
+  book.onclick?.({ preventDefault() { assert.fail('External link was intercepted'); } });
+  assert.equal(body.frame, undefined);
+  assert.ok(!menu.hidden);
 });
 
 test('ordinary, modified, unsupported and declined clicks keep native game links', async () => {

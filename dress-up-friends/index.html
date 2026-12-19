@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffdda5" />
+    <title>Dress Up Friends</title>
+    <link rel="icon" type="image/webp" href="assets/friend-1.webp" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body data-view="home">
+    <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
+      <symbol id="i-back" viewBox="0 0 32 32"><path d="M27 16H5m10-10L5 16l10 10" stroke="currentColor" stroke-width="6" fill="none"/></symbol>
+      <symbol id="i-sound" viewBox="0 0 32 32">
+        <path d="M2 12q0-2 2-2h4l7-6q2-1 2 2v20q0 3-2 2l-7-6H4q-2 0-2-2Z"/>
+        <path d="M21 11q5 5 0 10m5-15q9 10 0 20" fill="none" stroke="currentColor" stroke-width="3.3"/>
+      </symbol>
+      <symbol id="i-check" viewBox="0 0 32 32"><path d="M5 17l7 7L27 8" stroke="currentColor" stroke-width="6" fill="none"/></symbol>
+      <symbol id="i-die" viewBox="0 0 32 32">
+        <rect x="2" y="2" rx="7" width="28" height="28"/>
+        <g fill="#fffcf4"><circle cx="9" cy="9" r="2.7"/><circle cx="23" cy="9" r="2.7"/><circle cx="16" cy="16" r="2.7"/><circle cx="9" cy="23" r="2.7"/><circle cx="23" cy="23" r="2.7"/></g>
+      </symbol>
+      <symbol id="i-hanger" viewBox="0 0 32 32">
+        <path d="M12 8a4.2 4.2 0 1 1 7 3q-3 2-3 4L29 24q2 3-2 3H5q-4 0-2-3l13-9" stroke="currentColor" fill="none" stroke-width="3.6"/>
+      </symbol>
+      <symbol id="i-camera" viewBox="0 0 32 32">
+        <path fill-rule="evenodd" d="M1 12q0-4 4-4h3l3-4h10l3 4h3q4 0 4 4v13q0 4-4 4H5q-4 0-4-4ZM23 18a7 7 0 1 0-14 0 7 7 0 0 0 14 0"/>
+        <circle cx="16" cy="18" r="4"/>
+      </symbol>
+      <symbol id="i-album" viewBox="0 0 32 32">
+        <g fill="none" stroke="currentColor" stroke-width="3.4">
+          <rect x="7" y="3" width="23" height="21" rx="4"/><path d="M2 10v15q0 4 4 4h18"/>
+        </g>
+        <circle cx="14" cy="10" r="3"/><path d="M7 21l8-6 3 2 6-7 6 8v5H7Z"/>
+      </symbol>
+      <symbol id="i-grid" viewBox="0 0 32 32">
+        <rect x="2" y="2" width="12" height="12" rx="4"/><rect x="18" y="2" width="12" height="12" rx="4"/>
+        <rect x="2" y="18" width="12" height="12" rx="4"/><rect x="18" y="18" width="12" height="12" rx="4"/>
+      </symbol>
+      <symbol id="i-close" viewBox="0 0 32 32"><path d="M7 7l18 18M25 7 7 25" stroke="currentColor" stroke-width="6"/></symbol>
+      <symbol id="i-save" viewBox="0 0 32 32"><path d="M16 3v17m-8-8 8 8 8-8M4 23v3q0 2 2 2h20q2 0 2-2v-3" stroke="currentColor" fill="none" stroke-width="4"/></symbol>
+      <symbol id="i-arrow" viewBox="0 0 32 32"><path d="M20 6 10 16l10 10" fill="none" stroke="currentColor" stroke-width="6"/></symbol>
+    </svg>
+
+    <header>
+      <button id="back" class="round" data-label="back" hidden><svg><use href="#i-back"/></svg></button>
+      <button id="language" class="round" data-label="language">PL</button>
+      <button id="sound" class="round" data-label="sound"><svg><use href="#i-sound"/></svg></button>
+      <button id="album" class="round" data-label="album" hidden><svg><use href="#i-album"/></svg></button>
+    </header>
+
+    <main>
+      <section id="home" aria-labelledby="pick">
+        <h1><img alt="Dress Up Friends" src="assets/logo.webp" /></h1>
+        <div class="invitation">
+          <h2 id="pick" data-text="pick"></h2>
+          <button id="playMusic" class="round" data-label="playMusic" hidden>
+            <svg viewBox="0 0 36 36" aria-hidden="true">
+              <path d="M12 9 31 4v20a6 5-15 1 1-4-4.6v-8L16 14v14a6 5-15 1 1-4-4.6Z"/>
+              <path fill="#f35f6e" d="M2 5Q2 3 4 4l7 5q1 1 0 2l-7 5q-2 1-2-1Z"/>
+            </svg>
+          </button>
+        </div>
+        <div id="friends">
+          <button><img src="assets/friend-0.webp" alt="" /></button>
+          <button><img src="assets/friend-1.webp" alt="" /></button>
+          <button><img src="assets/friend-2.webp" alt="" /></button>
+          <button><img src="assets/friend-3.webp" alt="" /></button>
+        </div>
+      </section>
+
+      <section id="closet" hidden data-label="closet">
+        <div id="preview">
+          <img src="assets/cushion.webp" alt="" id="cushion" />
+          <button class="pose" id="model" data-label="pose"><canvas width="720" height="1120"></canvas></button>
+        </div>
+        <div id="cabinet">
+          <div class="crest" aria-hidden="true">
+            <svg viewBox="0 0 230 52">
+              <g fill="#599748"><path d="M106 27Q52 4 15 32q37 1 58-9 13 0 33 4m-28 1q-15 20-40 10 17-11 40-10"/>
+                <path d="M124 27q54-23 91 5-37 1-58-9-13 0-33 4m28 1q15 20 40 10-17-11-40-10"/></g>
+              <g transform="translate(115 25)" fill="#fffdf3">
+                <ellipse rx="23" ry="8"/><ellipse rx="23" ry="8" transform="rotate(45)"/>
+                <ellipse rx="23" ry="8" transform="rotate(90)"/><ellipse rx="23" ry="8" transform="rotate(135)"/>
+                <circle r="10" fill="#ff9f14"/><circle cy="-1.5" r="9" fill="#ffbe29"/><circle cx="-3" cy="-4" r="3" fill="#ffe17b"/>
+              </g>
+            </svg>
+          </div>
+          <div id="parts" role="group" data-label="closet"></div>
+          <div id="choices" role="group"></div>
+          <div class="controls">
+            <button id="done" class="pill green"><svg><use href="#i-check"/></svg><span data-text="done"></span></button>
+            <button id="shuffle" class="round" data-label="shuffle"><svg><use href="#i-die"/></svg></button>
+          </div>
+        </div>
+      </section>
+
+      <section id="scene" hidden>
+        <button id="picture" class="pose" data-label="pose"><canvas></canvas></button>
+        <div id="weather" aria-hidden="true"></div>
+        <button id="location" class="pill" data-label="scenes"><svg><use href="#i-grid"/></svg><span></span></button>
+        <button id="prev" class="round prev" data-label="previous"><svg><use href="#i-arrow"/></svg></button>
+        <button id="next" class="round next" data-label="next"><svg><use href="#i-arrow"/></svg></button>
+        <button id="change" class="pill"><svg><use href="#i-hanger"/></svg><span data-text="change"></span></button>
+        <button id="photo" class="pill green"><svg><use href="#i-camera"/></svg><span data-text="photo"></span></button>
+      </section>
+    </main>
+    <dialog id="locations" aria-labelledby="select">
+      <button class="round close" data-label="close"><svg><use href="#i-close"/></svg></button>
+      <h2 id="select" data-text="scenes"></h2>
+      <div id="places"></div>
+    </dialog>
+    <dialog id="book" aria-labelledby="caption">
+      <button class="round close" data-label="close"><svg><use href="#i-close"/></svg></button>
+      <h2 id="caption"></h2>
+      <div class="print">
+        <canvas id="postcard" width="1440" height="1080"></canvas>
+        <button id="older" class="round next" data-label="next"><svg><use href="#i-arrow"/></svg></button>
+        <button id="newer" class="round prev" data-label="previous"><svg><use href="#i-arrow"/></svg></button>
+      </div>
+      <footer>
+        <span id="counter"></span>
+        <a id="download" class="pill green" download="dress-up-friends.png"><svg><use href="#i-save"/></svg><span data-text="save"></span></a>
+      </footer>
+      <p data-text="noStorage" hidden></p>
+    </dialog>
+    <div id="sparkles" aria-hidden="true"></div>
+    <script src="src/rules.js"></script>
+    <script src="src/labels.js"></script>
+    <script src="assets/audio.js"></script>
+    <script src="src/sound.js"></script>
+    <script src="assets/clothes.js"></script>
+    <script src="assets/scenery.js"></script>
+    <script src="src/doll.js"></script>
+    <script src="src/scenes.js"></script>
+    <script src="src/main.js"></script>
+  </body>
+</html>

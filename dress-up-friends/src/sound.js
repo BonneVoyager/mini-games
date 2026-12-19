@@ -1,0 +1,201 @@
+'use strict';
+
+const DressSound = (() => {
+  const buffers = new Map();
+  const channels = new Map();
+  const welcomed = new Set();
+  const next = {};
+  const playMusic = document.getElementById('playMusic');
+  let audio, timer, enabled = true, lang = 'en';
+  let onMenu = false, themePosition = 0;
+  let lastTap = -Infinity;
+
+  function unlock() {
+    if (!enabled || document.hidden) return false;
+    try {
+      const Context = window.AudioContext || window.webkitAudioContext;
+      if (!Context) return false;
+      if (!audio) {
+        audio = new Context();
+        audio.onstatechange = syncMenu;
+      }
+      if (audio.state === 'closed') return false;
+      if (audio.state !== 'running') audio.resume().catch(() => {});
+      return true;
+    } catch { return false; }
+  }
+
+  function fade(channel, seconds) {
+    const clip = channels.get(channel);
+    channels.delete(channel);
+    if (!clip?.source) return;
+    const now = audio.currentTime;
+    if (channel === 'theme') {
+      themePosition = (themePosition + now - clip.startedAt) % clip.source.buffer.duration;
+      const current = clip.gain.value;
+      clip.gain.cancelScheduledValues(now);
+      clip.gain.setValueAtTime(current, now);
+    } else {
+      clip.gain.setValueAtTime(1, now);
+    }
+    clip.gain.linearRampToValueAtTime(0, now + seconds);
+    clip.source.stop(now + seconds);
+  }
+
+  async function start(channel, bank, name) {
+    // Let the strum ring out even if the child shuffles several times in a row.
+    if ((channel === 'music' || channel === 'theme') && channels.get(channel)?.name === name) return;
+    fade(channel, channel === 'music' ? 0.22 : 0.055);
+    const clip = { name };
+    channels.set(channel, clip);
+    const key = bank + '/' + name;
+    try {
+      if (!buffers.has(key)) {
+        const bytes = Uint8Array.from(atob(DressAudio[bank][name]), c => c.charCodeAt(0));
+        buffers.set(key, audio.decodeAudioData(bytes.buffer));
+      }
+      const buffer = await buffers.get(key);
+      // The player may have muted, navigated away or tapped again during decoding.
+      if (channels.get(channel) !== clip || document.hidden) return;
+      const source = audio.createBufferSource();
+      const gain = audio.createGain();
+      source.buffer = buffer;
+      source.connect(gain).connect(audio.destination);
+      source.onended = () => {
+        if (channels.get(channel) === clip) channels.delete(channel);
+      };
+      if (channel === 'theme') {
+        source.loop = true;
+        clip.startedAt = audio.currentTime;
+        gain.gain.setValueAtTime(0, clip.startedAt);
+        gain.gain.linearRampToValueAtTime(1, clip.startedAt + 0.38);
+        source.start(clip.startedAt, themePosition);
+      } else {
+        source.start();
+        // A quick selection can cancel the greeting before decoding finishes.
+        if (channel === 'voice' && name === 'welcome') welcomed.add(bank);
+      }
+      clip.source = source;
+      clip.gain = gain.gain;
+    } catch {
+      // An unsupported audio format must never prevent play.
+      buffers.delete(key);
+      if (channels.get(channel) === clip) channels.delete(channel);
+    }
+  }
+
+  function syncMenu() {
+    const wanted = onMenu && enabled && !document.hidden;
+    playMusic.hidden = !wanted || audio?.state !== 'suspended';
+    if (wanted && audio?.state === 'running') {
+      start('theme', 'fx', 'theme');
+      if (!welcomed.has(lang)) say('welcome', 300);
+    } else {
+      fade('theme', 0.32);
+    }
+  }
+
+  function cancelSpeech() {
+    clearTimeout(timer);
+    fade('voice', 0.07);
+  }
+
+  function menu(visible) {
+    if (onMenu && !visible) cancelSpeech();
+    onMenu = visible;
+    if (onMenu) unlock();
+    syncMenu();
+  }
+
+  function variant(name, count) {
+    const i = next[name] ?? 0;
+    next[name] = (i + 1) % count;
+    return name + i;
+  }
+
+  function say(name, delay) {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      // Let the current sentence finish. Never queue a backlog of old labels.
+      if (!channels.has('voice') && enabled && !document.hidden) start('voice', lang, name);
+    }, delay);
+  }
+
+  function tap(name) {
+    if (audio.currentTime - lastTap < 0.085) return;
+    lastTap = audio.currentTime;
+    start('effect', 'fx', name);
+  }
+
+  function play(action, index) {
+    if (!unlock()) return;
+    switch (action) {
+      case 'friend':
+        start('music', 'fx', 'pick');
+        say('prompt', 190);
+        break;
+      case 'home':
+        tap('tap');
+        if (welcomed.has(lang)) say('pick', 150);
+        break;
+      case 'part':
+        tap('tap');
+        say(index === 'backpacks' ? index : 'part' + index, 320);
+        break;
+      case 'scene':
+        tap(variant('scene', 3));
+        say('place' + index, 320);
+        break;
+      case 'scenes':
+        say('scenes', 280);
+        break;
+      case 'done':
+        start('music', 'fx', 'done');
+        say(variant('ready', 3), 370);
+        break;
+      case 'photo':
+        start('effect', 'fx', 'photo');
+        say('smile', 310);
+        break;
+      case 'shuffle':
+        start('music', 'fx', 'shuffle');
+        break;
+      case 'change':
+        tap(variant('change', 5));
+        break;
+      case 'jump':
+        tap(variant('jump', 3));
+        break;
+      case 'tap':
+        tap('tap');
+        break;
+    }
+  }
+
+  function stop() {
+    clearTimeout(timer);
+    for (const channel of channels.keys()) fade(channel, 0.035);
+    lastTap = -Infinity;
+  }
+
+  function set(on, language) {
+    if (!on) stop();
+    else if (lang !== language) cancelSpeech();
+    enabled = on;
+    lang = language;
+    if (onMenu) menu(true);
+  }
+
+  // Some browsers wait for a tap inside the game before allowing audio.
+  // Handle clicks after navigation so picking a friend never starts the loop.
+  document.addEventListener('click', () => {
+    if (onMenu && audio?.state === 'suspended') unlock();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stop();
+    else if (onMenu) menu(true);
+  });
+  window.addEventListener('pagehide', stop);
+  window.addEventListener('pageshow', event => { if (event.persisted && onMenu) menu(true); });
+  return { set, play, stop, menu };
+})();
