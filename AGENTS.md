@@ -3,6 +3,7 @@
 Before editing, identify the affected games and read each game's `AGENTS.md` in full. Read the guide for any additional game before expanding the task. Root-only documentation changes need only this file.
 
 - [Counting Club](counting-club/AGENTS.md) covers the counting worlds, math rules, media and saved progress.
+- [Hopki](hopki/AGENTS.md) covers the Polish and English collection of short coloring, observation, puzzle and building games.
 - [Ski Stars](ski-stars/AGENTS.md) covers the trails, controls, 3D rendering and software fallback.
 - [Sylabki](sylabki/AGENTS.md) covers the Polish vowel lessons, activities, speech and saved stars.
 - [Tiny Tracks](tiny-tracks/AGENTS.md) covers the railway puzzles, ticket progression and Creative Island.

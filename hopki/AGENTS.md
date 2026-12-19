@@ -1,0 +1,19 @@
+# Hopki
+
+Hopki is a Polish and English collection of short games for children aged 5–7. Follow the repository guide for offline play and tests.
+
+The six images in `assets/renders/` are design references. They show the main menu, the coloring menu and one example per category. Keep the controls separate from the artwork when implementing the game. Use large touch targets, pictures and short prompts in both languages so that beginning readers can play independently.
+
+## Activities and controls
+
+Each category has three activities. `src/color.js` covers free coloring, matching symbols and symmetry. `src/logic.js` covers odd-one-out challenges, differences and mazes. `src/puzzle.js` cuts the same three pictures into jigsaw pieces, rotating tiles and swappable strips. `src/build.js` covers models, patterns and picture stories.
+
+`src/main.js` handles menus, difficulty, sound settings and the end of each round. Each category supplies a preview and a start function. Game, level and round numbers start at zero. Keep the current board playable when the screen rotates. Make every drag optional and allow retries without a timer or penalty.
+
+Polish is the default. The home screen language button displays the language it switches to. Keep menu labels in `src/labels.js` and activity-specific accessible labels in the corresponding game script. Pass the language to each activity independently of its game rules.
+
+Keep the prompts in `src/sound.js` in sync with `assets/audio/` for Polish and `assets/audio/en/` for English. Tap the title to replay the current prompt. Language, sound and difficulty settings persist when storage is available. The rounds are session-only. The coloring page ends when the player chooses the check mark.
+
+## Checks
+
+Run `node --test hopki/tests/*.test.js` at the repository root. Check all four menus in both languages and complete a round with sound and with sound off. Check portrait and landscape, including a phone-sized screen. The root guide covers file and server checks for changes to asset paths.

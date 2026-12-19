@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#ffefd7">
+    <title>Hopki</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body data-screen="home">
+    <main>
+      <header>
+        <button id="language" class="round" lang="en" aria-label="Switch to English">EN</button>
+        <button id="back" class="round" aria-label="Wróć" hidden></button>
+        <h1 id="heading" tabindex="-1" aria-live="polite"></h1>
+        <button id="sound" class="round"></button>
+      </header>
+      <section id="home" aria-label="Wybierz zabawę">
+        <div class="masthead">
+          <div class="brand" role="img" aria-label="Hopki"></div>
+          <svg class="sprinkles" aria-hidden="true" viewBox="0 0 1586 344" fill="none" stroke-width="16" stroke-linecap="round">
+            <path stroke="#18a6a2" d="m140 62 37 25m1198 206 39-12"/>
+            <path stroke="#ef7465" d="m141 280 26-27m1011-118 24-34"/>
+            <path stroke="#ae86cb" d="m228 242 26-15m1051-172-24 24"/>
+            <path stroke="#99c93e" d="m279 65 21-28m946 243 30 18"/>
+            <path fill="#ffb512" d="M75 143q7 31 36 37-29 5-36 37-6-32-37-37 31-6 37-37M1321 137q8 38 43 44-35 7-43 44-7-37-44-44 37-6 44-44"/>
+          </svg>
+        </div>
+        <div class="categories">
+          <button class="category"><span></span></button>
+          <button class="category"><span></span></button>
+          <button class="category"><span></span></button>
+          <button class="category"><span></span></button>
+        </div>
+      </section>
+      <section id="menu" hidden>
+        <div class="choices"></div>
+        <div class="levels" role="group" aria-label="Poziom trudności">
+          <button></button>
+          <button></button>
+          <button></button>
+        </div>
+      </section>
+      <section id="stage" aria-describedby="instruction" hidden></section>
+      <p class="sr" id="instruction"></p>
+      <div id="burst" aria-hidden="true"></div>
+    </main>
+    <script src="src/labels.js"></script>
+    <script src="src/sound.js"></script>
+    <script src="src/color.js"></script>
+    <script src="src/logic.js"></script>
+    <script src="src/puzzle.js"></script>
+    <script src="src/build.js"></script>
+    <script src="src/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,214 @@
+const HopUI = (() => {
+  const icons = {
+    back: '<path d="M20 12H4m7-7-7 7 7 7"/>',
+    next: '<path d="M4 12h16m-7-7 7 7-7 7"/>',
+    check: '<path d="m4 12 5 5L20 6"/>',
+    undo: '<path d="M5 8h10a6 6 0 0 1 0 12h-5M8 3 3 8l5 5"/>',
+    sound: '<path d="M15.5 8Q19 12 15.5 16M19 4Q26 12 19 20" stroke-width="2.1"/>',
+    mute: '<path d="m16 9 6 6m-6 0 6-6" stroke-width="2.6"/>',
+    star: '<path fill="currentColor" stroke-width="2" d="m12 2 3.2 6.4 6.8 1-5 5 1.2 7L12 18l-6.2 3.4 1.2-7-5-5 6.8-1Z"/>',
+  };
+  function icon(name) {
+    const speaker = name === 'mute' || name === 'sound'
+      ? '<path stroke-width="1.8" d="M2 9H6L11 4V20L6 15H2Z" fill="currentColor"/>' : '';
+    return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.9"
+      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${speaker}${icons[name]}</svg>`;
+  }
+  return { icon };
+})();
+
+(() => {
+  const categories = [
+    { engine: HopColor, games: ['free', 'signs', 'mirror'] },
+    { engine: HopLogic, games: ['odd', 'differences', 'maze'] },
+    { engine: HopPuzzle, games: ['jigsaw', 'turn', 'strips'] },
+    { engine: HopBuild, games: ['blocks', 'pattern', 'story'] },
+  ];
+  const byId = id => document.getElementById(id);
+  const home = byId('home');
+  const menu = byId('menu');
+  const stage = byId('stage');
+  const heading = byId('heading');
+  const back = byId('back');
+  const languageButton = byId('language');
+  const sound = byId('sound');
+  const cards = home.querySelectorAll('button');
+  const choices = menu.querySelector('.choices');
+  const levels = menu.querySelectorAll('.levels button');
+  const rounds = {};
+  let category;
+  let promptId;
+  let language = 'pl';
+  let labels;
+  let muted = false;
+  let level = 0;
+  try {
+    if (localStorage.getItem('hopki.language') === 'en') language = 'en';
+    muted = localStorage.getItem('hopki.muted') === 'true';
+    const saved = Number(localStorage.getItem('hopki.level'));
+    if ([0, 1, 2].includes(saved)) level = saved;
+  } catch { /* Offline storage may be disabled. */ }
+
+  function save(key, value) {
+    try { localStorage.setItem('hopki.' + key, value); } catch { /* Session only. */ }
+  }
+
+  function showSound() {
+    HopSound.mute(muted);
+    sound.innerHTML = HopUI.icon(muted ? 'mute' : 'sound');
+    sound.setAttribute('aria-label', muted ? labels.unmute : labels.mute);
+  }
+
+  function showLanguage() {
+    labels = HopLabels[language];
+    HopSound.setLanguage(language);
+    document.documentElement.lang = language;
+    const target = language === 'pl' ? 'en' : 'pl';
+    languageButton.lang = target;
+    languageButton.textContent = target.toUpperCase();
+    languageButton.title = target === 'en' ? 'Switch to English' : 'Przełącz na polski';
+    languageButton.setAttribute('aria-label', languageButton.title);
+    back.setAttribute('aria-label', labels.back);
+    home.setAttribute('aria-label', labels.choose);
+    menu.querySelector('.levels').setAttribute('aria-label', labels.difficulty);
+    cards.forEach((card, i) => { card.firstChild.textContent = labels.categories[i]; });
+    levels.forEach((button, i) => {
+      button.innerHTML = `<span aria-hidden="true">${HopUI.icon('star').repeat(i + 1)}</span>${labels.levels[i]}`;
+    });
+    showSound();
+  }
+
+  function screen(name) {
+    HopSound.stop();
+    promptId = null;
+    byId('instruction').textContent = '';
+    document.body.dataset.screen = name;
+    home.hidden = name !== 'home';
+    menu.hidden = name !== 'menu';
+    stage.hidden = name !== 'play';
+    languageButton.hidden = home.hidden;
+    back.hidden = !home.hidden;
+    heading.hidden = !home.hidden;
+    heading.replaceChildren();
+    byId('burst').replaceChildren();
+    stage.replaceChildren();
+    stage.inert = false;
+    if (home.hidden) heading.focus({ preventScroll: true });
+  }
+
+  function showLevels() {
+    levels.forEach((button, i) => button.setAttribute('aria-pressed', level === i));
+  }
+
+  function openMenu(i) {
+    category = i;
+    const { engine, games } = categories[i];
+    screen('menu');
+    document.body.dataset.category = i;
+    heading.textContent = cards[i].textContent;
+    choices.replaceChildren();
+    games.forEach((id, j) => {
+      const button = document.createElement('button');
+      button.className = 'choice';
+      button.innerHTML = `<span aria-hidden="true">${engine.preview(j)}</span><b>${labels.games[id]}</b>`;
+      button.onclick = () => play(j);
+      choices.append(button);
+    });
+  }
+
+  function retry(element) {
+    if (!element || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    element.animate([0, -5, 5, -3, 0].map(x => ({ translate: x + 'px' })), { duration: 280 });
+  }
+
+  function celebrate() {
+    const burst = byId('burst');
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    for (let i = 0; i < 38; i++) {
+      const bit = document.createElement('i');
+      bit.style.left = Math.random() * 100 + '%';
+      bit.style.animationDelay = Math.random() * 0.6 + 's';
+      bit.onanimationend = () => bit.remove();
+      burst.append(bit);
+    }
+  }
+
+  function play(game) {
+    const { engine, games } = categories[category];
+    const id = games[game];
+    screen('play');
+    const round = rounds[id] || 0;
+    promptId = id;
+    byId('instruction').textContent = HopSound.prompts[id];
+    const title = text => {
+      heading.innerHTML = '<button class="repeat"></button>';
+      heading.firstChild.textContent = text;
+      heading.firstChild.setAttribute('aria-label', text + '. ' + labels.repeat);
+      heading.firstChild.onclick = () => HopSound.say(id);
+    };
+    title(id === 'free' ? labels.dinosaur : labels.games[id]);
+    function win() {
+      if (promptId !== id || stage.inert) return;
+      rounds[id] = round + 1;
+      stage.inert = true;
+      promptId = null;
+      heading.innerHTML = `<span class="praise">${HopUI.icon('star')} ${labels.cheer}</span>
+        <button class="next">${labels.next} ${HopUI.icon('next')}</button>`;
+      heading.lastElementChild.onclick = () => play(game);
+      heading.lastElementChild.focus({ preventScroll: true });
+      HopSound.say('cheer');
+      HopSound.chime([523, 659, 784, 1047]);
+      celebrate();
+    }
+    engine.start({ stage, level, game, round, language, title, win, good: () => HopSound.chime(), retry });
+    HopSound.say(id);
+  }
+
+  function goBack() {
+    if (!stage.hidden) openMenu(category);
+    else if (!menu.hidden) {
+      screen('home');
+      choices.replaceChildren();
+      delete document.body.dataset.category;
+      cards[category].focus({ preventScroll: true });
+    }
+  }
+
+  back.innerHTML = HopUI.icon('back');
+  back.onclick = goBack;
+  languageButton.onclick = () => {
+    language = languageButton.lang;
+    save('language', language);
+    showLanguage();
+  };
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') goBack();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) HopSound.stop();
+  });
+  sound.onclick = () => {
+    muted = !muted;
+    save('muted', muted);
+    showSound();
+    if (!muted && promptId) HopSound.say(promptId);
+    else HopSound.chime();
+  };
+  cards.forEach((card, i) => {
+    card.onclick = () => {
+      HopSound.chime([523, 659]);
+      openMenu(i);
+    };
+  });
+  levels.forEach((button, i) => {
+    button.onclick = () => {
+      level = i;
+      save('level', i);
+      showLevels();
+      HopSound.chime([523, 659, 784].slice(0, i + 1));
+    };
+  });
+  showLevels();
+  showLanguage();
+  screen('home');
+})();
