@@ -325,8 +325,8 @@
       next.focus({ preventScroll: true });
       next.click();
     }
-    if (/^[1-6]$/.test(event.key)) {
-      const index = Number(event.key) - 1;
+    const index = '1234567890-='.indexOf(event.key);
+    if (index >= 0) {
       if (view === 'home') friends[index]?.click();
       else if (view === 'closet') id('choices').children[index].click();
     }

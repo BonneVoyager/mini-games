@@ -14,7 +14,13 @@ const DressLabels = {
         'Bob with a red bow', 'Ponytails with bows', 'Top knot', 'Two plaits',
         'Star clip', 'Yellow sun hat', 'Short tight curls', 'Round curls',
         'High top', 'Twists', 'Red headband', 'Blue cap',
-        'Side part', 'Low puffs', 'Side-swept plaits', 'Cornrows'
+        'Side part', 'Low puffs', 'Side-swept plaits', 'Cornrows',
+        'Golden curls', 'Auburn middle part', 'Golden streak', 'Star headband',
+        'Auburn ringlets', 'Surfer waves', 'Peach blossom curls', 'Beaded braids',
+        'Mint bow buns', 'Lilac headband', 'Strawberry puffs', 'Butterfly curls',
+        'Blossom clips', 'Blue ribbon buns', 'Pink headband', 'Daisy ponytails',
+        'Braided crown', 'Cherry ponytails', 'Caramel curls', 'Sculpted waves',
+        'Golden twists', 'Curly crest', 'Braids with beads', 'Blue sports band'
       ],
       [
         'Daisy raincoat', 'Heart jumper', 'Cloud hoodie', 'Striped jumper',
@@ -22,7 +28,13 @@ const DressLabels = {
         'Fox hoodie', 'Tractor jumper', 'Checked jacket', 'Sunflower jumper',
         'Strawberry cardigan', 'Sunshine jumper', 'Bunny hoodie', 'Bow jumper',
         'Kitten hoodie', 'Moon and star jumper', 'Ice cream jumper', 'Lightning hoodie',
-        'Rocket jumper', 'Dinosaur hoodie', 'Basketball jacket', 'Music sweatshirt'
+        'Rocket jumper', 'Dinosaur hoodie', 'Basketball jacket', 'Music sweatshirt',
+        'Aeroplane jumper', 'Sailboat jumper', 'Teddy bear hoodie', 'Stegosaurus jumper',
+        'Digger jumper', 'Mountain jumper', 'Cherry jumper', 'Mushroom coat',
+        'Bumblebee jumper', 'Hedgehog jumper', 'Butterfly jumper', 'Hot air balloon jumper',
+        'Whale jumper', 'Rainbow jumper', 'Paw print coat', 'Panda jumper',
+        'Octopus hoodie', 'Snowflake jumper', 'Football jumper', 'Alien jumper',
+        'Trophy jumper', 'Shark jumper', 'Robot hoodie', 'Guitar jumper'
       ],
       [
         'Blue jeans', 'Heart leggings', 'Lilac trousers', 'Green cargo trousers',
@@ -30,7 +42,13 @@ const DressLabels = {
         'Racing car jeans', 'Fox trousers', 'Patch jeans', 'Daisy trousers',
         'Butterfly trousers', 'Polka dot trousers', 'Bumblebee trousers', 'Kitten jeans',
         'Blue cords with bows', 'Strawberry trousers', 'Moon and cloud trousers', 'Dinosaur jeans',
-        'Blue joggers with stripes', 'Planet trousers', 'Red checked trousers', 'Musical note trousers'
+        'Blue joggers with stripes', 'Planet trousers', 'Red checked trousers', 'Musical note trousers',
+        'Aeroplane jeans', 'Anchor jeans', 'Teddy bear cords', 'Dinosaur tracks',
+        'Builder’s trousers', 'Fir tree trousers', 'Red gingham trousers', 'Toadstool cords',
+        'Yellow trousers with patches', 'Apple trousers', 'Lilac daisy trousers', 'Cloud jeans',
+        'Seashell cords', 'Rainbow jeans', 'Paw print trousers', 'Panda trousers',
+        'Blue fish trousers', 'Snowflake trousers', 'Football joggers', 'Alien trousers',
+        'Red jeans with stars', 'Shark trousers', 'Cogwheel jeans', 'Piano trousers'
       ],
       [
         'Frog boots', 'Lilac trainers', 'Red trainers', 'Yellow wellies',
@@ -38,7 +56,13 @@ const DressLabels = {
         'Racing trainers', 'Fluffy fox boots', 'Teal trainers', 'Daisy boots',
         'Butterfly trainers', 'Polka dot wellies', 'Bumblebee boots', 'Fluffy kitten boots',
         'Pink shoes with bows', 'Strawberry wellies', 'Cloud trainers', 'Dinosaur boots',
-        'Blue strap trainers', 'Planet boots', 'Lightning trainers', 'Musical note trainers'
+        'Blue strap trainers', 'Planet boots', 'Lightning trainers', 'Musical note trainers',
+        'Paper plane trainers', 'Panda trainers', 'Tennis ball trainers', 'Sailboat wellies',
+        'Fluffy bear boots', 'Digger wellies', 'Ladybird trainers', 'Snowflake trainers',
+        'Cherry trainers', 'Sunflower wellies', 'Bunny snow boots', 'Moon and star wellies',
+        'Swan trainers', 'Ice cream trainers', 'Watermelon trainers', 'Rainbow wellies',
+        'Mushroom snow boots', 'Duckling wellies', 'Basketball trainers', 'Space alien trainers',
+        'Tiger trainers', 'Rocket wellies', 'Whale wellies', 'Fire engine wellies'
       ],
       [
         'Heart bag', 'Star bag', 'Teddy bear bag', 'Rainbow bag',
@@ -46,7 +70,13 @@ const DressLabels = {
         'Little fox backpack', 'Sailboat backpack', 'Steam train backpack', 'Mountain hike backpack',
         'Daisy bag', 'Sunshine bag', 'Little fox bag', 'Kitten bag',
         'Strawberry bag', 'Lilac bow bag', 'Rocket backpack', 'Dinosaur backpack',
-        'Lightning backpack', 'Planet backpack', 'Football backpack', 'Music backpack'
+        'Lightning backpack', 'Planet backpack', 'Football backpack', 'Music backpack',
+        'Tractor backpack', 'Aeroplane backpack', 'Teddy bear backpack', 'Mushroom backpack',
+        'Campfire backpack', 'Fire engine backpack', 'Bee bag', 'Seashell bag',
+        'Apple bag', 'Tulip bag', 'Butterfly bag', 'Ladybird bag',
+        'Moon and stars bag', 'Cupcake bag', 'Panda bag', 'Watermelon bag',
+        'Snowflake bag', 'Little bird bag', 'Robot backpack', 'Basketball backpack',
+        'Digger backpack', 'Submarine backpack', 'Tiger backpack', 'Gamepad backpack'
       ],
       [
         'Pilot cap', 'Explorer hat', 'Golden pom-pom', 'Red flat cap',
@@ -54,7 +84,13 @@ const DressLabels = {
         'Butterfly beret', 'Frog hat', 'Striped beanie', 'Sunshine cap',
         'Kitty ears', 'Strawberry beret', 'Mint bow hat', 'Rainbow hat',
         'Cherry beret', 'Heart cap', 'Star cap', 'Dinosaur hat',
-        'Lightning cap', 'Space hat', 'Football beanie', 'Music cap'
+        'Lightning cap', 'Space hat', 'Football beanie', 'Music cap',
+        'Firefighter helmet', 'Tractor cap', 'Fox beanie', 'Whale hat',
+        'Cowboy hat', 'Mountain beanie', 'Bumblebee hat', 'Seashell hat',
+        'Pumpkin beret', 'Tulip beret', 'Ice cream cap', 'Bunny beanie',
+        'Moon beanie', 'Poppy hat', 'Watermelon hat', 'Cupcake beret',
+        'Panda hat', 'Snowflake beanie', 'Racing cap', 'Yellow hard hat',
+        'Goldfish beanie', 'Hot air balloon hat', 'Feather hat', 'Robot cap'
       ]
     ],
     places: [
@@ -94,7 +130,13 @@ const DressLabels = {
         'Krótkie włosy z kokardą', 'Kitki z kokardkami', 'Kok na czubku głowy', 'Dwa warkoczyki',
         'Spinka z gwiazdką', 'Żółty kapelusz', 'Krótkie loczki', 'Puszyste loki',
         'Wysoka fryzura', 'Skręcone kosmyki', 'Czerwona opaska', 'Niebieska czapka',
-        'Przedziałek z boku', 'Niskie koczki', 'Warkoczyki z grzywką na bok', 'Drobne warkoczyki'
+        'Przedziałek z boku', 'Niskie koczki', 'Warkoczyki z grzywką na bok', 'Drobne warkoczyki',
+        'Złote loczki', 'Rude włosy z przedziałkiem', 'Złote pasemko', 'Opaska z gwiazdkami',
+        'Kasztanowe sprężynki', 'Jasne fale', 'Loki z kwiatkami', 'Warkoczyki z koralikami',
+        'Koczki z miętowymi kokardkami', 'Liliowa opaska', 'Kitki z truskawkami', 'Loki z motylkiem',
+        'Różowe spinki', 'Koczki z niebieskimi wstążkami', 'Różowa opaska', 'Kitki ze stokrotkami',
+        'Korona z warkocza', 'Kitki z wisienkami', 'Karmelowe loczki', 'Gładkie fale',
+        'Loczki ze złotą nitką', 'Irokez z loków', 'Warkoczyki z koralikami', 'Sportowa opaska'
       ],
       [
         'Płaszczyk w kwiatki', 'Sweter z sercem', 'Bluza w chmurki', 'Sweter w paski',
@@ -102,7 +144,13 @@ const DressLabels = {
         'Bluza z liskiem', 'Sweter z traktorem', 'Kurtka w kratę', 'Sweter ze słonecznikiem',
         'Sweterek z truskawkami', 'Sweter ze słoneczkiem', 'Bluza z króliczkiem', 'Sweter z kokardą',
         'Bluza z kotkiem', 'Sweter z księżycem i gwiazdką', 'Sweter z lodami', 'Bluza z błyskawicą',
-        'Sweter z rakietą', 'Bluza dinozaura', 'Kurtka z piłką do koszykówki', 'Bluza z nutkami'
+        'Sweter z rakietą', 'Bluza dinozaura', 'Kurtka z piłką do koszykówki', 'Bluza z nutkami',
+        'Sweter z samolotem', 'Sweter z żaglówką', 'Bluza z misiem', 'Sweter ze stegozaurem',
+        'Sweter z koparką', 'Sweter z górami', 'Sweter z wisienkami', 'Płaszczyk z grzybkami',
+        'Sweter z pszczółką', 'Sweter z jeżykiem', 'Sweter z motylem', 'Sweter z balonem',
+        'Sweter z wielorybem', 'Sweter z tęczą', 'Płaszczyk z łapkami', 'Sweter z pandą',
+        'Bluza z ośmiornicą', 'Sweter ze śnieżynką', 'Sweter z piłką', 'Sweter z kosmitą',
+        'Sweter z pucharem', 'Sweter z rekinem', 'Bluza z robotem', 'Sweter z gitarą'
       ],
       [
         'Niebieskie dżinsy', 'Legginsy z sercem', 'Liliowe spodnie', 'Zielone bojówki',
@@ -110,7 +158,13 @@ const DressLabels = {
         'Dżinsy z wyścigówką', 'Spodnie z liskami', 'Dżinsy z łatkami', 'Spodnie w stokrotki',
         'Spodnie z motylkami', 'Spodnie w kropki', 'Spodnie z pszczółkami', 'Dżinsy z kotkami',
         'Sztruksy z kokardkami', 'Spodnie w truskawki', 'Spodnie w księżyce i chmurki', 'Dżinsy z dinozaurami',
-        'Niebieskie dresy z paskami', 'Spodnie w planety', 'Czerwone spodnie w kratkę', 'Spodnie w nutki'
+        'Niebieskie dresy z paskami', 'Spodnie w planety', 'Czerwone spodnie w kratkę', 'Spodnie w nutki',
+        'Dżinsy z samolotami', 'Dżinsy z kotwicami', 'Sztruksy z misiami', 'Spodnie ze śladami dinozaura',
+        'Spodnie budowniczego', 'Spodnie z choinkami', 'Spodnie w biało-czerwoną kratkę', 'Sztruksy z muchomorami',
+        'Żółte spodnie z łatkami', 'Spodnie z jabłkami', 'Liliowe spodnie w kwiatki', 'Dżinsy z chmurkami',
+        'Sztruksy z muszelkami', 'Dżinsy z tęczą', 'Spodnie z łapkami', 'Spodnie z pandami',
+        'Spodnie z rybkami', 'Spodnie ze śnieżynkami', 'Dresy z piłkami', 'Spodnie z kosmitami',
+        'Czerwone dżinsy z gwiazdkami', 'Spodnie z rekinami', 'Dżinsy z zębatkami', 'Spodnie z klawiszami'
       ],
       [
         'Kalosze żabki', 'Liliowe trampki', 'Czerwone trampki', 'Żółte kalosze',
@@ -118,7 +172,13 @@ const DressLabels = {
         'Wyścigowe trampki', 'Śniegowce z liskami', 'Turkusowe trampki', 'Śniegowce w stokrotki',
         'Trampki z motylkami', 'Kalosze w kropki', 'Kalosze pszczółki', 'Śniegowce z kotkami',
         'Pantofelki z kokardkami', 'Truskawkowe kalosze', 'Trampki z chmurkami', 'Kalosze z dinozaurami',
-        'Niebieskie trampki na rzepy', 'Kosmiczne kalosze', 'Trampki z błyskawicami', 'Trampki z nutkami'
+        'Niebieskie trampki na rzepy', 'Kosmiczne kalosze', 'Trampki z błyskawicami', 'Trampki z nutkami',
+        'Trampki z papierowymi samolotami', 'Trampki z pandami', 'Trampki z piłkami tenisowymi', 'Kalosze z żaglówkami',
+        'Śniegowce z misiami', 'Kalosze z koparkami', 'Trampki z biedronkami', 'Trampki ze śnieżynkami',
+        'Trampki z wisienkami', 'Kalosze ze słonecznikami', 'Śniegowce z króliczkami', 'Kalosze z księżycem i gwiazdkami',
+        'Trampki z łabędziami', 'Trampki z lodami', 'Arbuzowe trampki', 'Tęczowe kalosze',
+        'Śniegowce z muchomorkami', 'Kalosze z kaczuszkami', 'Trampki z piłkami do koszykówki', 'Trampki z ufoludkami',
+        'Trampki z tygryskami', 'Kalosze z rakietami', 'Kalosze z wielorybami', 'Kalosze z wozami strażackimi'
       ],
       [
         'Torebka z sercem', 'Torebka z gwiazdką', 'Torebka miś', 'Torebka z tęczą',
@@ -126,7 +186,13 @@ const DressLabels = {
         'Plecak z liskiem', 'Plecak z żaglówką', 'Plecak z ciuchcią', 'Plecak z górami',
         'Torebka ze stokrotką', 'Torebka ze słoneczkiem', 'Torebka z liskiem', 'Torebka z kotkiem',
         'Torebka z truskawką', 'Torebka z kokardką', 'Plecak z rakietą', 'Plecak z dinozaurem',
-        'Plecak z błyskawicą', 'Plecak z planetą', 'Plecak z piłką', 'Plecak z nutką'
+        'Plecak z błyskawicą', 'Plecak z planetą', 'Plecak z piłką', 'Plecak z nutką',
+        'Plecak z traktorem', 'Plecak z samolotem', 'Plecak z misiem', 'Plecak z grzybkiem',
+        'Plecak z ogniskiem', 'Plecak z wozem strażackim', 'Torebka pszczółka', 'Torebka muszelka',
+        'Torebka jabłuszko', 'Torebka z tulipanami', 'Torebka z motylem', 'Torebka biedronka',
+        'Torebka z księżycem i gwiazdkami', 'Torebka z babeczką', 'Torebka panda', 'Torebka arbuz',
+        'Torebka ze śnieżynką', 'Torebka z ptaszkiem', 'Plecak z robotem', 'Plecak z piłką do koszykówki',
+        'Plecak z koparką', 'Plecak z łodzią podwodną', 'Plecak z tygryskiem', 'Plecak z padem'
       ],
       [
         'Czapka z samolotem', 'Kapelusz odkrywcy', 'Złoty pompon', 'Czerwony kaszkiet',
@@ -134,7 +200,13 @@ const DressLabels = {
         'Beret z motylem', 'Kapelusz z żabką', 'Czapka w paski', 'Czapka ze słonkiem',
         'Kocie uszka', 'Truskawkowy beret', 'Miętowy kapelusz', 'Kapelusz z tęczą',
         'Beret z wisienkami', 'Czapka z serduszkiem', 'Czapka z gwiazdą', 'Czapka dinozaura',
-        'Czapka z błyskawicą', 'Kosmiczny kapelusz', 'Czapka kibica', 'Kaszkiet z nutką'
+        'Czapka z błyskawicą', 'Kosmiczny kapelusz', 'Czapka kibica', 'Kaszkiet z nutką',
+        'Hełm strażacki', 'Czapka z traktorem', 'Czapka z liskiem', 'Kapelusz z wielorybem',
+        'Kapelusz kowbojski', 'Czapka z górami', 'Czapka pszczółka', 'Kapelusz z muszelkami',
+        'Dyniowy beret', 'Beret z tulipanami', 'Czapka z lodami', 'Czapka z króliczkiem',
+        'Czapka z księżycem', 'Kapelusz z makami', 'Kapelusz z arbuzem', 'Beret z babeczką',
+        'Czapka z pandą', 'Czapka ze śnieżynką', 'Czapka wyścigowa', 'Żółty kask budowlany',
+        'Czapka ze złotą rybką', 'Kapelusz z balonem', 'Kapelusz z piórkiem', 'Czapka z robotem'
       ]
     ],
     places: [

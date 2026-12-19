@@ -3,7 +3,8 @@
 const Dress = (() => {
   const parts = ['hair', 'top', 'pants', 'shoes', 'bags', 'hats'];
   const places = 12;
-  const items = 6;
+  const items = 12;
+  const classicItems = 6;
   const poses = 3;
   const defaults = [
     [0, 3, 5, 5, -1, -1],
@@ -12,15 +13,45 @@ const Dress = (() => {
     [0, 2, 3, 2, -1, -1]
   ];
 
-  // Rows follow the friend picker. Each row maps the six buttons to artwork
+  // Rows follow the friend picker. Each row maps the buttons to artwork
   // and translated names. The original shared clothes keep their first six IDs.
   const wardrobes = {
-    hair: [[0, 1, 2, 3, 4, 24], [6, 7, 8, 9, 10, 25], [12, 13, 14, 15, 16, 26], [18, 19, 20, 21, 22, 27]],
-    top: [[6, 7, 8, 3, 9, 10], [0, 11, 12, 13, 4, 14], [15, 1, 16, 17, 18, 5], [19, 20, 2, 21, 22, 23]],
-    pants: [[6, 7, 8, 9, 10, 5], [0, 11, 12, 13, 4, 14], [15, 1, 2, 16, 17, 18], [19, 20, 21, 3, 22, 23]],
-    shoes: [[6, 7, 8, 9, 10, 5], [0, 11, 12, 3, 13, 14], [15, 1, 16, 17, 4, 18], [19, 20, 2, 21, 22, 23]],
-    bags: [[6, 7, 8, 9, 10, 11], [12, 13, 2, 14, 4, 5], [0, 1, 15, 3, 16, 17], [18, 19, 20, 21, 22, 23]],
-    hats: [[0, 1, 2, 3, 4, 5], [6, 7, 8, 9, 10, 11], [12, 13, 14, 15, 16, 17], [18, 19, 20, 21, 22, 23]]
+    hair: [
+      [0, 1, 2, 3, 4, 24, 28, 29, 30, 31, 32, 33],
+      [6, 7, 8, 9, 10, 25, 34, 35, 36, 37, 38, 39],
+      [12, 13, 14, 15, 16, 26, 40, 41, 42, 43, 44, 45],
+      [18, 19, 20, 21, 22, 27, 46, 47, 48, 49, 50, 51]
+    ],
+    top: [
+      [6, 7, 8, 3, 9, 10, 24, 25, 26, 27, 28, 29],
+      [0, 11, 12, 13, 4, 14, 30, 31, 32, 33, 34, 35],
+      [15, 1, 16, 17, 18, 5, 36, 37, 38, 39, 40, 41],
+      [19, 20, 2, 21, 22, 23, 42, 43, 44, 45, 46, 47]
+    ],
+    pants: [
+      [6, 7, 8, 9, 10, 5, 24, 25, 26, 27, 28, 29],
+      [0, 11, 12, 13, 4, 14, 30, 31, 32, 33, 34, 35],
+      [15, 1, 2, 16, 17, 18, 36, 37, 38, 39, 40, 41],
+      [19, 20, 21, 3, 22, 23, 42, 43, 44, 45, 46, 47]
+    ],
+    shoes: [
+      [6, 7, 8, 9, 10, 5, 24, 25, 26, 27, 28, 29],
+      [0, 11, 12, 3, 13, 14, 30, 31, 32, 33, 34, 35],
+      [15, 1, 16, 17, 4, 18, 36, 37, 38, 39, 40, 41],
+      [19, 20, 2, 21, 22, 23, 42, 43, 44, 45, 46, 47]
+    ],
+    bags: [
+      [6, 7, 8, 9, 10, 11, 24, 25, 26, 27, 28, 29],
+      [12, 13, 2, 14, 4, 5, 30, 31, 32, 33, 34, 35],
+      [0, 1, 15, 3, 16, 17, 36, 37, 38, 39, 40, 41],
+      [18, 19, 20, 21, 22, 23, 42, 43, 44, 45, 46, 47]
+    ],
+    hats: [
+      [0, 1, 2, 3, 4, 5, 24, 25, 26, 27, 28, 29],
+      [6, 7, 8, 9, 10, 11, 30, 31, 32, 33, 34, 35],
+      [12, 13, 14, 15, 16, 17, 36, 37, 38, 39, 40, 41],
+      [18, 19, 20, 21, 22, 23, 42, 43, 44, 45, 46, 47]
+    ]
   };
   const usesBackpack = friend => friend === 0 || friend === 3;
   const optional = part => parts[part] === 'bags' || parts[part] === 'hats';
@@ -28,12 +59,12 @@ const Dress = (() => {
   function piece(friend, part, item, classic = false) {
     if (item === -1) return -1;
     // Five-piece album photos used shared outfits and a hat on the sixth head.
-    if (classic) return part === 0 ? friend * items + item : item;
+    if (classic) return part === 0 ? friend * classicItems + item : item;
     return wardrobes[parts[part]][friend][item];
   }
 
   const valid = (value, limit) => Number.isInteger(value) && value >= 0 && value < limit;
-  const fits = (item, part) => valid(item, items) || (optional(part) && item === -1);
+  const fits = (item, part, look) => valid(item, look?.length === 5 ? classicItems : items) || (optional(part) && item === -1);
 
   function isPhoto(pic) {
     return valid(pic?.friend, defaults.length) && valid(pic.place, places) && valid(pic.pose, poses) &&
@@ -48,7 +79,7 @@ const Dress = (() => {
       if (parts[part] === 'hats' && Array.isArray(saved) && saved.length === 5 && saved[0] === 5 && saved.every(fits))
         return [0, 2, 3, 0][i];
       const item = saved?.[part];
-      return fits(item, part) ? item : initial;
+      return fits(item, part, saved) ? item : initial;
     }));
     return {
       lang, looks, sound: data?.sound !== false,

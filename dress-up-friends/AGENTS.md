@@ -2,13 +2,15 @@
 
 Open `index.html` directly for offline play. Keep this folder independent, including its art, sound and fonts. Keep the scripts classic, with `src/main.js` last. The game also opens from the fullscreen Mini Games picker.
 
-Design for a child aged five to seven. Use large picture buttons, a full outfit at all times and no time pressure. Keep English and Polish controls and accessible labels in sync. Each of the four friends has a separate wardrobe and remembers a separate look. Offer six choices per category and twelve settings for the finished outfit.
+Design for a child aged five to seven. Use large picture buttons, a full outfit at all times and no time pressure. Keep English and Polish controls and accessible labels in sync. Each of the four friends has a separate wardrobe and remembers a separate look. Offer twelve choices per category and twelve settings for the finished outfit.
 
 Keep the friends and clothing separate from the controls. Both the wardrobe and the photo must show the selected clothes on the chosen friend. The photo is a local illustration of the toy, with no camera or network access.
 
-The classic scripts in `src/` share the game page. `rules.js` validates the independent looks and album in `dress-up-friends.v1`. Each album entry stores the friend, item numbers, pose and location. Keep item indexes stable. Five-item photos still use the original shared clothes and heads. New looks store hair, top, trousers, shoes, bag and hat in that order. Use `Dress.piece` to map a friend's choices to matching art and labels.
+The classic scripts in `src/` share the game page. `rules.js` validates the independent looks and album in `dress-up-friends.v1`. Each album entry stores the friend, item numbers, pose and location. Keep item indexes stable. Five-item photos still use the original six shared choices and six heads per friend. New looks store hair, top, trousers, shoes, bag and hat in that order. Use `Dress.piece` to map a friend's choices to matching art and labels.
 
 Leo and Max hold backpacks by the top handle. Mia and Emi carry handbags. Hats are independent of hair. Selecting the current bag or hat again takes it off.
+
+All friends change clothes in the same dressing room. Offer the twelve photo locations only after Done. Keep the last photo location in `place` when switching friends or returning to the wardrobe.
 
 `doll.js` fits the layers to the character. `scenes.js` draws the backgrounds and prints. `assets/clothes.js` and `assets/scenery.js` store WebP data URLs so canvas exports work from disk.
 

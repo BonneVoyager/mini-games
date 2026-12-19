@@ -23,15 +23,16 @@ test('the game works from its own folder and the launch scripts are in order', (
   assert.ok(!html.includes('requestFullscreen'));
 });
 
-test('all four friends can select any of the six items in each category independently', () => {
+test('all four friends can select any of the twelve items in each category independently', () => {
   const { looks } = Dress.restore(null);
+  assert.equal(Dress.items, 12);
   assert.equal(looks.length, 4);
   const original = structuredClone(looks);
   for (let i = 0; i < 4; i++) {
     const look = looks[i];
     assert.equal(look.length, 6);
     for (let part = 0; part < Dress.parts.length; part++) {
-      for (let item = 0; item < 6; item++) {
+      for (let item = 0; item < Dress.items; item++) {
         Dress.wear(look, part, item);
         assert.equal(look[part], item);
         Dress.wear(look, part, item);
@@ -40,14 +41,14 @@ test('all four friends can select any of the six items in each category independ
     }
     const before = look.slice();
     Dress.wear(look, 1, -1);
-    Dress.wear(look, 3, 6);
+    Dress.wear(look, 3, Dress.items);
     Dress.wear(look, 9, 0);
     assert.deepEqual(look, before);
     assert.deepEqual(structuredClone(looks.slice(i + 1)), original.slice(i + 1));
   }
 });
 
-test('personal wardrobes have six unique choices per friend, including independent hats', () => {
+test('personal wardrobes have twelve unique choices per friend, including independent hats', () => {
   const { looks } = Dress.restore(null);
   for (const [part, key] of Dress.parts.entries()) {
     const seen = new Set();
@@ -72,7 +73,7 @@ test('personal wardrobes have six unique choices per friend, including independe
         assert.equal(look[5], -1);
       }
     }
-    assert.equal(seen.size, 24);
+    assert.equal(seen.size, 48);
   }
 });
 
@@ -87,7 +88,24 @@ test('old looks gain hats while older prints keep shared clothes and original he
   assert.equal(Dress.piece(3, 0, 5, true), 23);
   assert.equal(Dress.piece(3, 4, 4, true), 4);
   assert.equal(Dress.piece(3, 0, 5), 27);
+  assert.equal(Dress.restore({ album: [{ ...old, look: [7, 1, 2, 3, 4] }] }).album.length, 0);
   assert.deepEqual(structuredClone(Dress.restore({ looks, album }).album), structuredClone(album));
+});
+
+test('new choices survive a reload alongside the first six items and old photos', () => {
+  const state = Dress.restore(null);
+  const original = { friend: 0, look: [1, 2, 3, 4, 5], pose: 2, place: 0 };
+  Dress.takePhoto(state.album, original);
+  for (const [friend, look] of state.looks.entries()) {
+    for (let item = 0; item < Dress.items; item++) {
+      for (let part = 0; part < Dress.parts.length; part++) Dress.wear(look, part, item);
+      Dress.takePhoto(state.album, { friend, look, pose: item % Dress.poses, place: 3 });
+    }
+  }
+  const restored = Dress.restore(JSON.parse(JSON.stringify(state)));
+  assert.equal(restored.album.length, 49);
+  assert.deepEqual(structuredClone(restored), structuredClone(state));
+  assert.deepEqual(structuredClone(restored.album.at(-1)), original);
 });
 
 test('shuffle always changes every piece while keeping a complete outfit', () => {
@@ -97,13 +115,23 @@ test('shuffle always changes every piece while keeping a complete outfit', () =>
       Dress.shuffle(look, () => i / 30);
       for (const [part, item] of look.entries()) {
         assert.notEqual(item, previous);
-        assert.ok(item >= (part >= 4 ? -1 : 0) && item < 6);
+        assert.ok(item >= (part >= 4 ? -1 : 0) && item < Dress.items);
       }
     }
   }
   const bare = [1, 2, 3, 4, -1, -1];
   Dress.shuffle(bare, () => 0);
   assert.deepEqual(bare.slice(4), [0, 0]);
+});
+
+test('old wardrobe backgrounds are ignored without changing outfits, photos or the last photo location', () => {
+  const look = [8, 10, 4, 3, 11, 9];
+  const photo = { friend: 0, look, place: 2, pose: 1 };
+  const state = Dress.restore({ backgrounds: [9, -1, 2, 4], looks: [look], place: 6, album: [photo] });
+  assert.ok(!('backgrounds' in state));
+  assert.equal(state.place, 6);
+  assert.deepEqual([...state.looks[0]], look);
+  assert.deepEqual(structuredClone(state.album), [photo]);
 });
 
 test('all 12 scenes and 3 poses round-trip in the album and keep the original clothes', () => {
@@ -139,7 +167,7 @@ test('damaged saves cannot discard valid items or index nonexistent art', () => 
 test('both languages cover all choices and every embedded WebP has a distinct image', () => {
   const urls = [clothes.hands, clothes.sock];
   for (const [index, key] of Dress.parts.entries()) {
-    assert.equal(clothes[key].length, index === 0 ? 28 : 24);
+    assert.equal(clothes[key].length, index === 0 ? 52 : 48);
     urls.push(...clothes[key]);
   }
   assert.equal(scenery.scenes.length, Dress.places);
@@ -162,8 +190,8 @@ test('both languages cover all choices and every embedded WebP has a distinct im
       assert.equal(choices.length, clothes[key].length);
       assert.ok(choices.every(Boolean));
       for (let friend = 0; friend < 4; friend++) {
-        const names = Array.from({ length: 6 }, (_, index) => choices[Dress.piece(friend, part, index)]);
-        assert.equal(new Set(names).size, 6);
+        const names = Array.from({ length: Dress.items }, (_, index) => choices[Dress.piece(friend, part, index)]);
+        assert.equal(new Set(names).size, Dress.items);
       }
     }
     assert.equal(new Set(copy.places).size, 12);
