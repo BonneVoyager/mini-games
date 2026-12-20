@@ -12,7 +12,7 @@
   let stored;
   try { stored = JSON.parse(localStorage.getItem(storageKey)); } catch { /* Start fresh. */ }
   const state = Dress.restore(stored, navigator.language?.slice(0, 2));
-  let view = 'home', friend = 0, part = 1, pose = 0, page = 0;
+  let view = 'home', friend = state.friend, part = 1, pose = 0, page = 0;
   let labels, downloadUrl, posed = false;
   const album = state.album;
   const pic = () => ({ friend, look: state.looks[friend].slice(), pose, place: state.place });
@@ -73,11 +73,23 @@
     const model = view === 'closet';
     const target = id(model ? 'model' : 'picture');
     const ratio = Math.min(2, devicePixelRatio, 2000 / Math.max(innerWidth, innerHeight));
-    const canvas = model ? await Dolls.make(pic(), target.clientHeight * devicePixelRatio) :
-      await Photos.compose(pic(), Math.round(innerWidth * ratio), Math.round(innerHeight * ratio), true);
+    let canvas;
+    try {
+      canvas = model ? await Dolls.make(pic(), target.clientHeight * devicePixelRatio) :
+        await Photos.compose(pic(), Math.round(innerWidth * ratio), Math.round(innerHeight * ratio), true);
+    } catch {
+      if (current !== drawing) return;
+      target.dataset.retry = labels.retry;
+      label(target, labels.retry);
+      if (!model) id('photo').disabled = true;
+      return;
+    }
     // Keep a single visible canvas per screen and free discarded drawing
     // buffers promptly, including during rapid resizing on a tablet.
     if (current === drawing) {
+      delete target.dataset.retry;
+      label(target, labels.pose);
+      if (!model) id('photo').disabled = false;
       const visible = target.querySelector('canvas');
       visible.width = canvas.width;
       visible.height = canvas.height;
@@ -92,6 +104,7 @@
     const button = document.createElement('button');
     const image = new Image();
     image.alt = '';
+    image.onerror = () => image.replaceWith(text);
     image.src = src;
     label(button, text);
     button.append(image);
@@ -147,6 +160,8 @@
       const { name, voice } = partInfo(index);
       const tab = thumbnail(tabs, Dolls.source(friend, index, samples[key] ?? 0), name, () => {
         choosePart(index);
+        state.tabs[friend] = index;
+        save();
         DressSound.play('part', voice);
       });
       tab.dataset.part = key;
@@ -172,6 +187,7 @@
     id('back').hidden = to === 'home';
     id('album').hidden = to !== 'home' || !album.length;
     if (embedded) window.parent.postMessage({ gameMenu: to === 'home' }, '*');
+    if (to === 'home') friends.forEach((button, i) => button.setAttribute('aria-current', String(i === friend)));
     if (to === 'closet') wardrobe();
     if (to === 'scene') scene();
     else id('weather').replaceChildren();
@@ -226,7 +242,15 @@
       if (embedded) window.parent.postMessage({ gameMenu: false }, '*');
       dialog.showModal();
     }
-    const canvas = await Photos.compose(entry, 1440, 1080, false);
+    let canvas;
+    try {
+      canvas = await Photos.compose(entry, 1440, 1080, false);
+    } catch {
+      if (!dialog.open || entry !== album[page]) return;
+      id('caption').textContent = labels.missing;
+      id('postcard').getContext('2d').clearRect(0, 0, 1440, 1080);
+      return;
+    }
     if (!dialog.open || entry !== album[page]) {
       canvas.width = 0;
       return;
@@ -244,10 +268,11 @@
 
   friends.forEach((button, i) => {
     button.onclick = () => {
-      friend = i;
-      pose = 0;
-      posed = false;
-      part = 1;
+      state.friend = friend = i;
+      posed = state.poses[i] >= 0;
+      pose = posed ? state.poses[i] : 0;
+      part = state.tabs[i];
+      save();
       go('closet');
       id('parts').children[tabOrder.indexOf(part)].focus({ preventScroll: true });
       DressSound.play('friend');
@@ -279,9 +304,11 @@
     go('scene', id('location'));
     DressSound.play('done');
   };
-  id('model').onclick = id('picture').onclick = () => {
+  id('model').onclick = id('picture').onclick = event => {
+    if (event.currentTarget.dataset.retry) return draw();
     posed = true;
-    pose = (pose + 1) % Dress.poses;
+    state.poses[friend] = pose = (pose + 1) % Dress.poses;
+    save();
     draw(true);
     DressSound.play('jump');
   };
@@ -334,7 +361,28 @@
   document.addEventListener('gesturestart', event => event.preventDefault(), { passive: false });
   window.addEventListener('resize', () => { if (view === 'scene' || view === 'closet') draw(); });
 
+  function pauseAnimation(hidden) {
+    for (const layer of [id('weather'), id('sparkles')]) {
+      for (const effect of layer.getAnimations({ subtree: true })) {
+        if (hidden) effect.pause();
+        else if (effect.playState === 'paused') effect.play();
+      }
+    }
+  }
+  document.addEventListener('visibilitychange', () => pauseAnimation(document.hidden));
+  window.addEventListener('pagehide', () => pauseAnimation(true));
+  window.addEventListener('pageshow', () => pauseAnimation(document.hidden));
+
   document.body.classList.toggle('embedded', embedded);
   translate();
   go('home');
+  const room = new Image();
+  room.src = 'assets/room.webp';
+  // The portraits are only menu shortcuts. The wardrobe uses independent art.
+  const portraits = friends.map(button => button.querySelector('img').decode().catch(() => {
+    button.classList.add('missing-portrait');
+    button.replaceChildren();
+  }));
+  Promise.all([room.decode(), document.querySelector('h1 img').decode(), ...portraits])
+    .then(startup.ready, startup.fail);
 })();

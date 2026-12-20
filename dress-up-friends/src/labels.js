@@ -115,6 +115,8 @@ const DressLabels = {
     pose: 'Strike a pose',
     remove: 'Take off',
     saved: 'In your album!',
+    retry: 'Try again',
+    missing: 'Picture unavailable',
     noStorage: 'This album lasts until you close the game.'
   },
   pl: {
@@ -231,6 +233,8 @@ const DressLabels = {
     pose: 'Pozuj do zdjęcia',
     remove: 'Zdejmij',
     saved: 'Zdjęcie jest w albumie!',
+    retry: 'Spróbuj ponownie',
+    missing: 'Brak obrazka',
     noStorage: 'Ten album zniknie po zamknięciu gry.'
   }
 };

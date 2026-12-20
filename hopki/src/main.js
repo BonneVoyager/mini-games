@@ -30,6 +30,7 @@ const HopUI = (() => {
     { base: HopBuild, extra: HopBuildExtra, games: ['blocks', 'pattern', 'story', 'ice', 'sort', 'bridge'] },
   ];
   const byId = id => document.getElementById(id);
+  const main = document.querySelector('main');
   const home = byId('home');
   const menu = byId('menu');
   const stage = byId('stage');
@@ -40,7 +41,9 @@ const HopUI = (() => {
   const cards = home.querySelectorAll('button');
   const choices = menu.querySelector('.choices');
   const levels = menu.querySelectorAll('.levels button');
-  const rounds = {};
+  const timer = HopSession.timer();
+  const embedded = window.name === 'mini-games' && window.parent !== window;
+  document.body.classList.toggle('embedded', embedded);
   let category;
   let cleanup;
   let promptId;
@@ -48,12 +51,15 @@ const HopUI = (() => {
   let labels;
   let muted = false;
   let level = 0;
+  let savedProgress;
   try {
     if (localStorage.getItem('hopki.language') === 'en') language = 'en';
     muted = localStorage.getItem('hopki.muted') === 'true';
     const saved = Number(localStorage.getItem('hopki.level'));
     if ([0, 1, 2].includes(saved)) level = saved;
-  } catch { /* Offline storage may be disabled. */ }
+    savedProgress = JSON.parse(localStorage.getItem('hopki.progress'));
+  } catch { /* A damaged save or disabled storage starts a fresh session. */ }
+  const progress = HopSession.restore(savedProgress, categories.flatMap(group => group.games));
 
   function save(key, value) {
     try { localStorage.setItem('hopki.' + key, value); } catch { /* Session only. */ }
@@ -63,6 +69,7 @@ const HopUI = (() => {
     HopSound.mute(muted);
     sound.innerHTML = HopUI.icon(muted ? 'mute' : 'sound');
     sound.setAttribute('aria-label', muted ? labels.unmute : labels.mute);
+    sound.setAttribute('aria-pressed', String(!muted));
   }
 
   function showLanguage() {
@@ -96,7 +103,10 @@ const HopUI = (() => {
     byId('instruction').textContent = '';
     document.body.dataset.screen = name;
     home.hidden = name !== 'home';
-    if (window.name === 'mini-games') window.parent.postMessage({ gameMenu: !home.hidden }, '*');
+    if (embedded) window.parent.postMessage({ gameMenu: !home.hidden }, '*');
+    if (!home.hidden) cards.forEach((card, i) => {
+      card.setAttribute('aria-current', String(categories[i].games.includes(progress.last)));
+    });
     menu.hidden = name !== 'menu';
     stage.hidden = name !== 'play';
     languageButton.hidden = home.hidden;
@@ -131,6 +141,7 @@ const HopUI = (() => {
     games.forEach((id, j) => {
       const button = document.createElement('button');
       button.className = 'choice';
+      button.setAttribute('aria-current', String(id === progress.last));
       button.innerHTML = `<span aria-hidden="true">${engineFor(j).preview(j)}</span><b>${activityName(id)}</b>`;
       button.onclick = () => play(j);
       choices.append(button);
@@ -157,7 +168,12 @@ const HopUI = (() => {
   function play(game) {
     const id = categories[category].games[game];
     screen('play');
-    const round = rounds[id] || 0;
+    const key = id + '.' + level;
+    const round = progress.rounds[key] || 0;
+    if (progress.last !== id) {
+      progress.last = id;
+      save('progress', JSON.stringify(progress));
+    }
     promptId = id;
     byId('instruction').textContent = HopSound.prompt(id, level).text;
     const title = text => {
@@ -170,7 +186,8 @@ const HopUI = (() => {
     function win() {
       if (promptId !== id || stage.inert) return;
       endActivity();
-      rounds[id] = round + 1;
+      progress.rounds[key] = round + 1;
+      save('progress', JSON.stringify(progress));
       stage.inert = true;
       promptId = null;
       const cheer = HopSound.nextCheer();
@@ -183,7 +200,7 @@ const HopUI = (() => {
       HopSound.chime([523, 659, 784, 1047]);
       celebrate();
     }
-    cleanup = engineFor(game).start({ stage, level, game, round, language, title, win, good: HopSound.chime, retry });
+    cleanup = engineFor(game).start({ stage, level, game, round, language, title, win, good: HopSound.chime, retry, timer });
     HopSound.say(id, level);
   }
 
@@ -197,6 +214,17 @@ const HopUI = (() => {
     }
   }
 
+  // SVG images supply jigsaws and previews. Other picture boards also
+  // display their tile source as an HTML model image.
+  function replaceMissingPicture(event) {
+    const src = event.target.getAttribute('src') || event.target.getAttribute('href');
+    if (category !== 2 || !HopPuzzle.skipPicture(src)) return;
+    if (!menu.hidden) openMenu(category);
+    else if (promptId) play(categories[category].games.indexOf(promptId));
+  }
+  choices.addEventListener('error', replaceMissingPicture, true);
+  stage.addEventListener('error', replaceMissingPicture, true);
+
   back.innerHTML = HopUI.icon('back');
   back.onclick = goBack;
   languageButton.onclick = () => {
@@ -205,11 +233,23 @@ const HopUI = (() => {
     showLanguage();
   };
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape') goBack();
+    if (!main.inert && event.key === 'Escape') goBack();
   });
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) HopSound.stop();
-  });
+  function pause(value) {
+    if (main.inert === value) return;
+    timer.pause(value);
+    HopSound.pause(value);
+    main.inert = value;
+    for (const effect of main.getAnimations({ subtree: true })) {
+      if (value) effect.pause();
+      else if (effect.playState === 'paused') effect.play();
+    }
+  }
+  const syncVisibility = () => pause(document.hidden);
+  document.addEventListener('visibilitychange', syncVisibility);
+  window.addEventListener('pagehide', () => pause(true));
+  window.addEventListener('pageshow', syncVisibility);
+  syncVisibility();
   sound.onclick = () => {
     muted = !muted;
     save('muted', muted);
@@ -237,4 +277,8 @@ const HopUI = (() => {
   showLevels();
   showLanguage();
   screen('home');
+  // The logo and all four category pictures share one sprite sheet.
+  const artwork = new Image();
+  artwork.src = 'assets/menu.webp';
+  artwork.decode().then(startup.ready, startup.fail);
 })();

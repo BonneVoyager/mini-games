@@ -9,7 +9,7 @@ const sound = (() => {
   // Reuse a single player across gestures and prompts. It can read local MP3s on file://.
   const player = new Audio();
   const takes = new Map(Object.keys(speechTakes).map((cue) => [cue, { remaining: [] }]));
-  let context, current;
+  let context, current, sleeping = false;
 
   // Draw only when the clip is reached. A cancelled prompt may never get to the vowel.
   function voiceClip(cue) {
@@ -25,7 +25,7 @@ const sound = (() => {
 
   function unlock() {
     const AudioEngine = window.AudioContext || window.webkitAudioContext;
-    if (!AudioEngine || !prefs.effects) return;
+    if (!AudioEngine || !prefs.effects || sleeping || document.hidden) return;
     try {
       context ??= new AudioEngine();
       if (context.state !== 'running') context.resume().catch(() => {});
@@ -37,6 +37,21 @@ const sound = (() => {
   function stop() {
     current?.cancel?.();
     current = null;
+  }
+
+  function pause(value) {
+    if (sleeping === value) return;
+    sleeping = value;
+    if (sleeping) {
+      context?.suspend().catch(() => {});
+      if (current) {
+        current.interrupted = true;
+        current.cancel?.();
+      }
+    } else {
+      context?.resume().catch(() => {});
+      current?.resume?.();
+    }
   }
 
   function playPart(line, part) {
@@ -57,31 +72,47 @@ const sound = (() => {
           done();
         };
         player.onplaying = clip.onStart ?? null;
-        player.onended = player.onerror = finish;
+        player.onended = finish;
+        player.onerror = () => {
+          if (player.onended !== finish) return;
+          line.missing = true;
+          finish();
+        };
         line.cancel = () => {
           player.pause();
           finish();
         };
-        player.play().catch(finish);
+        player.play().catch(player.onerror);
       }
     });
   }
 
   async function speak(parts, force) {
     stop();
-    if (document.hidden) return false;
+    if (sleeping || document.hidden) return false;
     if (!force && !prefs.voice) return true;
     const line = {};
     current = line;
     for (const part of parts.flat(Infinity)) {
       if (typeof part === 'function') part();
-      else await playPart(line, part);
+      else {
+        // Repeat just the interrupted word or gap. A change of exercise still cancels it.
+        do {
+          if (sleeping) {
+            await new Promise((resume) => { line.resume = line.cancel = resume; });
+            if (current !== line) return false;
+            line.resume = null;
+          }
+          line.interrupted = false;
+          await playPart(line, part);
+        } while (line.interrupted && current === line);
+      }
       // A new prompt can replace this one even inside a callback or during a pause.
       if (current !== line) return false;
       line.cancel = null;
     }
     current = null;
-    return true;
+    return line.missing ? 'missing' : true;
   }
 
   const notes = {
@@ -102,7 +133,7 @@ const sound = (() => {
   }
 
   function effect(name) {
-    if (!prefs.effects || document.hidden) return;
+    if (!prefs.effects || sleeping || document.hidden) return;
     unlock();
     if (!context) return;
     const now = context.currentTime;
@@ -132,10 +163,9 @@ const sound = (() => {
   document.addEventListener('pointerdown', unlock, { passive: true });
   document.addEventListener('touchend', unlock, { passive: true });
   document.addEventListener('keydown', unlock);
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) stop();
-  });
-  window.addEventListener('pagehide', stop);
+  document.addEventListener('visibilitychange', () => pause(document.hidden));
+  window.addEventListener('pagehide', () => pause(true));
+  window.addEventListener('pageshow', () => pause(document.hidden));
 
   return {
     unlock,

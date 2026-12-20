@@ -37,7 +37,7 @@ const journey = (() => {
   function valid(pieces, level) {
     if (!Array.isArray(pieces) || pieces.length !== level.cols * level.rows) return false;
     return (
-      pieces.every((mask, id) => {
+      Array.from(pieces).every((mask, id) => {
         if (tracks.blocked(id, level)) return mask === (level.fixed[id] || 0);
         if (level.water.includes(id) && mask) return tracks.straight(mask);
         return [0, 3, 5, 6, 9, 10, 12].includes(mask);
@@ -56,13 +56,23 @@ const journey = (() => {
       board?.index === tickets && tracks.levels[tickets] && valid(board.pieces, tracks.levels[tickets]);
     const lang = data?.lang === 'pl' ? 'pl' : 'en';
     const save = { tickets, sound: data?.sound !== false, lang, board: keep ? board : null };
+    const replay = data?.replay;
+    const index = replay?.index;
+    if (Number.isInteger(index) && index >= 0 && index < tickets && valid(replay.pieces, tracks.levels[index]))
+      save.replay = { index, pieces: replay.pieces };
     if (tickets >= 30 && tickets < formerBonus) {
       const old = tickets === 30 && board?.index === 30 && !keep ? board.pieces : data?.bonusPieces;
       if (valid(old, tracks.levels[formerBonus])) save.bonusPieces = old;
     }
     return save;
   }
+  // Keep the most recent replay separate from the next ticket's unfinished board.
+  function remember(save, index, pieces) {
+    if (index === save.tickets) save.board = { index, pieces };
+    else if (index < save.tickets) save.replay = { index, pieces };
+  }
   function complete(save, index) {
+    if (save.replay?.index === index) delete save.replay;
     if (index !== save.tickets || !tracks.levels[index]) return false;
     save.tickets++;
     save.board = null;
@@ -72,5 +82,5 @@ const journey = (() => {
     }
     return true;
   }
-  return { worlds, rewards, colors, blank, restore, complete };
+  return { worlds, rewards, colors, blank, restore, remember, complete };
 })();

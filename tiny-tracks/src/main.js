@@ -20,6 +20,29 @@ let gesture = null,
   chug,
   animation;
 
+// Train motion, passengers and hint animations all use time spent on screen.
+let pausedAt = null;
+let away = 0;
+const boardTime = () => (pausedAt ?? performance.now()) - away;
+function pauseGame() {
+  if (pausedAt !== null) return;
+  pausedAt = performance.now();
+  controls.cancel();
+  cancelAnimationFrame(animation);
+  worldMap.stop();
+  creative.pause();
+  railAudio.setPaused(true);
+}
+function resumeGame() {
+  if (pausedAt === null || document.hidden) return;
+  away += performance.now() - pausedAt;
+  pausedAt = null;
+  railAudio.setPaused(false);
+  if (creative.active) creative.resume();
+  else if (state.phase === 'map') worldMap.resume();
+  else animation = requestAnimationFrame(frame);
+}
+
 function loadProgress() {
   try {
     return journey.restore(JSON.parse(localStorage.getItem(saveKey)));
@@ -35,14 +58,13 @@ function persist() {
   }
 }
 function remember() {
-  if (state.index !== save.tickets) return;
-  save.board = { index: state.index, pieces: state.pieces };
+  journey.remember(save, state.index, state.pieces);
   persist();
 }
 
 function say(cue) {
   notice = railNotice(cue);
-  expires = performance.now() + 2300;
+  expires = boardTime() + 2300;
   railAudio.speak(cue, 220);
   message();
 }
@@ -234,7 +256,7 @@ function openMap() {
   leaveBoard();
   state.phase = 'map';
   railAudio.music('map');
-  worldMap.show(save.tickets, reset, openIsland);
+  worldMap.show(save, reset, openIsland);
 }
 function openIsland(item) {
   if (save.tickets < 3) return;
@@ -252,7 +274,8 @@ function reset(index) {
   board.hidden = false;
   moves = [];
   const level = tracks.levels[index];
-  const pieces = save.board?.index === index ? save.board.pieces : journey.blank(level);
+  const saved = index === save.tickets ? save.board : save.replay;
+  const pieces = saved?.index === index ? saved.pieces : journey.blank(level);
   Object.assign(state, {
     index,
     level,
@@ -263,7 +286,7 @@ function reset(index) {
     celebration: (index + Math.floor(index / 3)) % 3,
     phase: 'building',
     tool: null,
-    showAfter: performance.now() + 3200,
+    showAfter: boardTime() + 3200,
     check: null,
     hint: null,
     dragIcon: null,
@@ -357,11 +380,8 @@ function prize() {
 function arrive(now) {
   state.phase = 'done';
   state.first = journey.complete(save, state.index);
-  state.reward = null;
-  if (state.first) {
-    persist();
-    state.reward = journey.rewards[save.tickets];
-  }
+  persist();
+  state.reward = state.first ? journey.rewards[save.tickets] : null;
   prize();
   $('next').querySelector('span').textContent = onLastPuzzle()
     ? railText('World map', 'Mapa')
@@ -387,7 +407,7 @@ function ride() {
   state.phase = 'riding';
   state.progress = state.blueProgress = 0;
   state.boarded.clear();
-  rideStart = lastTick = performance.now();
+  rideStart = lastTick = boardTime();
   chug = 0;
   state.tunnel = 0;
   railAudio.play('whistle');
@@ -431,7 +451,9 @@ function travel(now) {
   }
   if (state.progress === 1 && (!scene.second || state.blueProgress === 1)) arrive(now);
 }
-function frame(now) {
+function frame() {
+  if (pausedAt !== null) return;
+  const now = boardTime();
   if (notice && now >= expires) {
     notice = '';
     message();
@@ -450,6 +472,7 @@ function layout() {
   describeCells();
 }
 function init() {
+  $('world').classList.toggle('embedded', window.name === 'mini-games' && window.parent !== window);
   languagePicker(() => {
     persist();
     openMap();
@@ -504,6 +527,26 @@ function init() {
     }
   });
   addEventListener('resize', layout);
+  document.addEventListener('visibilitychange', () => document.hidden ? pauseGame() : resumeGame());
+  addEventListener('pagehide', pauseGame);
+  addEventListener('pageshow', resumeGame);
   openMap();
+  if (document.hidden) pauseGame();
 }
-scene.ready.then(init);
+
+// Follow the same map as #world, even if the tablet turns during the download.
+function waitForMap() {
+  const portrait = matchMedia('(max-aspect-ratio: 9/10)');
+  const atlas = new Image();
+  function update() {
+    atlas.src = portrait.matches ? 'assets/map-tall.webp' : 'assets/map.webp';
+  }
+  return new Promise((resolve, reject) => {
+    atlas.onload = resolve;
+    atlas.onerror = reject;
+    portrait.addEventListener('change', update);
+    update();
+  }).finally(() => portrait.removeEventListener('change', update));
+}
+
+scene.ready.then(waitForMap).then(init).then(startup.ready, startup.fail);

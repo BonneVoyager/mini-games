@@ -42,9 +42,21 @@ const HopPuzzle = (() => {
     return strips;
   }
 
+  // Skip unavailable files for this visit only. The home illustration has
+  // already loaded and can still be puzzled if the whole set is missing.
+  const unavailable = new Set();
+  const path = picture => 'assets/' + picture.file + '.webp';
+  function skipPicture(src) {
+    if (unavailable.has(src) || !pictures.some(picture => path(picture) === src)) return false;
+    unavailable.add(src);
+    return true;
+  }
   function pictureAt(index) {
-    const picture = pictures[index % pictures.length];
-    return { src: 'assets/' + picture.file + '.webp', name: picture.title };
+    for (let offset = 0; offset < pictures.length; offset++) {
+      const picture = pictures[(index + offset) % pictures.length];
+      if (!unavailable.has(path(picture))) return { src: path(picture), name: picture.title };
+    }
+    return { src: 'assets/menu.webp', name: { pl: 'Ułóż Hopki', en: 'Hopki puzzle' } };
   }
 
   function create(game, level, round, random = Math.random) {
@@ -438,6 +450,6 @@ const HopPuzzle = (() => {
     else rectangles(options, task);
   }
 
-  return { start, preview, create, pictureAt, ordered, swap, rotate, canTurn, jigsawRound, outline, draggable };
+  return { start, preview, create, pictureAt, skipPicture, ordered, swap, rotate, canTurn, jigsawRound, outline, draggable };
 })();
 if (typeof module !== 'undefined') module.exports = HopPuzzle;

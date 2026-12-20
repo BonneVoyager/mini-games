@@ -5,10 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#ffdda5" />
     <title>Dress Up Friends</title>
-    <link rel="icon" type="image/webp" href="assets/friend-1.webp" />
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
+    <link rel="icon" sizes="16x16 32x32 48x48" href="assets/favicon.ico" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body data-view="home">
+    <div id="loading">
+      <b>Dress Up Friends</b>
+      <span role="status">Loading…</span>
+      <a href="index.html">Try again</a>
+    </div>
     <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
       <symbol id="i-back" viewBox="0 0 32 32"><path d="M27 16H5m10-10L5 16l10 10" stroke="currentColor" stroke-width="6" fill="none"/></symbol>
       <symbol id="i-sound" viewBox="0 0 32 32">
@@ -125,6 +132,7 @@
       <p data-text="noStorage" hidden></p>
     </dialog>
     <div id="sparkles" aria-hidden="true"></div>
+    <script src="src/loading.js"></script>
     <script src="src/rules.js"></script>
     <script src="src/labels.js"></script>
     <script src="assets/audio.js"></script>

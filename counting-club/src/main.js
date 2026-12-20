@@ -5,8 +5,12 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
   document.addEventListener('gesturestart', (event) => event.preventDefault(), { passive: false });
 }
 
+document.addEventListener('visibilitychange', () => pauseGame(document.hidden));
+window.addEventListener('pagehide', () => pauseGame(true));
+window.addEventListener('pageshow', () => pauseGame(document.hidden));
+
 document.addEventListener('keydown', (e) => {
-  if (e.repeat || panel.open || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (paused || e.repeat || panel.open || e.altKey || e.ctrlKey || e.metaKey) return;
   const key = e.key;
   if (key === 'Escape') {
     e.preventDefault();
@@ -46,3 +50,13 @@ portrait.addEventListener('change', resize);
 
 applyLanguage();
 homeScreen();
+// The backdrop can switch sources when the tablet rotates during startup.
+function waitForCover() {
+  const cover = $('#backdrop');
+  if (cover.complete) return cover.decode();
+  return new Promise((resolve, reject) => {
+    cover.onload = resolve;
+    cover.onerror = reject;
+  }).finally(() => { cover.onload = cover.onerror = null; });
+}
+$('#logo').decode().then(waitForCover).then(startup.ready, startup.fail);

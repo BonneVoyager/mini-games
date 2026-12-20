@@ -209,12 +209,11 @@ const HopLogicExtra = (() => {
       + at(0, 0, round < 6 ? star + smile : path('M0 65C-140 -21 -34 -92 0 -43C34 -92 140 -21 0 65', pink) + smile, .82);
   }
 
-  function playPairs({ stage, level, round, language, win, good }) {
+  function playPairs({ stage, level, round, language, win, good, timer }) {
     const cards = deck(level, round);
     const en = language === 'en';
     const back = svg(cardBack(round % 12));
     let state = { open: [], matched: [] };
-    let hide;
     stage.innerHTML = `<div class="hx-pairs hx-pairs-${level}"></div><span class="sr" role="status"></span>`;
     const grid = stage.firstElementChild;
     const message = stage.lastElementChild;
@@ -242,12 +241,12 @@ const HopLogicExtra = (() => {
     function turn(i) {
       const next = flip(cards, state, i);
       if (next === state) return;
-      clearTimeout(hide);
+      timer.cancel();
       state = next;
       update();
       if (state.open.length === 2) {
         message.textContent = en ? 'Different pictures' : 'Różne obrazki';
-        hide = setTimeout(() => {
+        timer.after(() => {
           state = { ...state, open: [] };
           update();
         }, 1550);
@@ -261,7 +260,7 @@ const HopLogicExtra = (() => {
       }
     }
     update();
-    return () => clearTimeout(hide);
+    return timer.cancel;
   }
 
   const glass = path('M26 27L66 68', navy, 30) + dot(0, 0, 53, '#b6edf7')
@@ -362,7 +361,7 @@ const HopLogicExtra = (() => {
     <div class="hx-plant">${svg(plant)}</div><div class="hx-plant hx-reflected">${svg(plant)}</div>`;
   }
 
-  function playLights({ stage, level, round, language, win, good, retry }) {
+  function playLights({ stage, level, round, language, win, good, retry, timer }) {
     const { count, sequence } = lights(level, round);
     const en = language === 'en';
     const name = i => bugNames[i][en ? 1 : 0];
@@ -383,7 +382,6 @@ const HopLogicExtra = (() => {
     const slots = [...field.querySelectorAll('.hx-beats i')];
     const status = field.querySelector('[role=status]');
     const mode = field.querySelector('.hx-mode');
-    let timer;
     let step = 0;
 
     function clearGlow() {
@@ -403,14 +401,13 @@ const HopLogicExtra = (() => {
       buttons[index].classList.add('hx-lit');
       slots[i].classList.add('hx-watching');
       good([pitches[index]]);
-      timer = setTimeout(() => {
+      timer.after(() => {
         clearGlow();
-        timer = setTimeout(() => show(i + 1), 230);
+        timer.after(() => show(i + 1), 230);
       }, 690);
     }
 
     function replay(delay) {
-      clearTimeout(timer);
       clearGlow();
       step = 0;
       slots.forEach(slot => slot.replaceChildren());
@@ -418,13 +415,13 @@ const HopLogicExtra = (() => {
       buttons.forEach(button => { button.disabled = true; });
       mode.innerHTML = svg(watch);
       status.textContent = en ? 'Watch the fireflies' : 'Obserwuj świetliki';
-      timer = setTimeout(() => show(0), delay);
+      timer.after(() => show(0), delay);
     }
 
     buttons.forEach((button, i) => {
       button.onclick = () => {
         if (field.dataset.playing === 'true' || step === sequence.length) return;
-        clearTimeout(timer);
+        timer.cancel();
         clearGlow();
         const next = echo(sequence, step, i);
         if (next === step) {
@@ -438,12 +435,12 @@ const HopLogicExtra = (() => {
         status.textContent = en ? `${step} of ${sequence.length}` : `${step} z ${sequence.length}`;
         if (step === sequence.length) return win();
         good([pitches[i]]);
-        timer = setTimeout(clearGlow, 340);
+        timer.after(clearGlow, 340);
       };
     });
     field.querySelector('.hx-replay').onclick = () => replay(350);
     replay(1100);
-    return () => clearTimeout(timer);
+    return timer.cancel;
   }
 
   function preview(game) {

@@ -487,11 +487,21 @@ p {
     0 3px 2px #9a4f18;
   background: linear-gradient(#fffef0, #ffe9bf);
   position: relative;
+  font-size: clamp(13px, 2.4vmin, 22px);
+  overflow-wrap: anywhere;
 }
 .tile img {
   width: 88%;
   height: 87%;
   filter: drop-shadow(0 3px 2px #70270432);
+}
+.token {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #ffd94c 78%, #b24c16 80% 87%, #fff 89% 97%, transparent 99%);
+}
+.pad .token {
+  background: radial-gradient(closest-side, #fff5d5 80%, #b24c16 82% 86%, transparent 88%);
 }
 .grid.pals .tile {
   width: min(16vw, 23vh);
@@ -1295,5 +1305,53 @@ dialog .levels {
   *::after {
     transition: none !important;
     animation: none !important;
+  }
+}
+
+/* Keep the menu laid out for the first frame, but out of the tab order. */
+#loading ~ * { visibility: hidden; }
+#loading {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: .55em;
+  font-size: clamp(20px, 4vmin, 32px);
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 42%, #fffdf2 5%, #82d8ff 90%);
+}
+#loading::before {
+  content: "";
+  width: clamp(72px, 29vmin, 168px);
+  aspect-ratio: 1;
+  background: #fff2bb url("assets/icon-192.png") center / cover;
+  border: .22em solid white;
+  border-radius: 26%;
+  box-shadow: 0 .18em #f1d89d, 0 .5em .65em #54391030;
+  margin-bottom: .6em;
+}
+#loading b {
+  font-size: min(8vw, 1.65em);
+  font-weight: inherit;
+  text-shadow: 0 .06em white;
+}
+/* A stalled request can include the startup script itself. */
+#loading:not(.failed) a { animation: offer-retry 0s 15s backwards !important; }
+@keyframes offer-retry {
+  from { visibility: hidden; }
+}
+#loading a {
+  padding: .6em 1.2em;
+  color: white;
+  background: #126343;
+  border-radius: 2em;
+  box-shadow: 0 .16em #09452f;
+  text-decoration: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #loading:not(.failed)::before { animation: loading-bob 1.35s ease-in-out infinite; }
+  @keyframes loading-bob {
+    50% { transform: translateY(-.35em) rotate(-4deg); }
   }
 }

@@ -74,7 +74,7 @@ const Dress = (() => {
   function restore(data, preferred = 'en') {
     const lang = ['en', 'pl'].includes(data?.lang) ? data.lang : preferred === 'pl' ? 'pl' : 'en';
     const looks = defaults.map((look, i) => look.map((initial, part) => {
-      const saved = data?.looks?.[i];
+      const saved = Array.isArray(data?.looks?.[i]) ? data.looks[i] : null;
       // Separate the old cap, beret, sun hat and star cap from hairstyle six.
       if (parts[part] === 'hats' && Array.isArray(saved) && saved.length === 5 && saved[0] === 5 && saved.every(fits))
         return [0, 2, 3, 0][i];
@@ -83,6 +83,9 @@ const Dress = (() => {
     }));
     return {
       lang, looks, sound: data?.sound !== false,
+      friend: valid(data?.friend, defaults.length) ? data.friend : -1,
+      tabs: defaults.map((_, i) => valid(data?.tabs?.[i], parts.length) ? data.tabs[i] : 1),
+      poses: defaults.map((_, i) => valid(data?.poses?.[i], poses) ? data.poses[i] : -1),
       place: valid(data?.place, places) ? data.place : 0,
       album: Array.isArray(data?.album) ? data.album.filter(isPhoto).map(snapshot) : []
     };

@@ -89,17 +89,6 @@
 
       #games {
         left: max(var(--edge), env(safe-area-inset-left));
-        bottom: max(var(--edge), env(safe-area-inset-bottom));
-      }
-
-      /* Hopki's category cards extend to the bottom on smaller screens. */
-      #games.hopki {
-        bottom: auto;
-        top: calc(max(var(--edge), env(safe-area-inset-top)) + max(44px, 11vmin) + 10px);
-      }
-
-      #games.dress-up-friends {
-        bottom: auto;
         top: max(var(--edge), env(safe-area-inset-top));
       }
 
@@ -479,7 +468,8 @@
         selected = links.find(link => link.getAttribute('href') === history.state?.game);
         frame?.remove();
         frame = null;
-        games.hidden = true;
+        // Keep a way back even if the game never finishes loading.
+        games.hidden = !selected;
         menu.hidden = !!selected;
         updateToggle();
         if (!selected) {
@@ -490,8 +480,9 @@
         frame.name = 'mini-games';
         frame.title = selected.querySelector('span').textContent;
         frame.src = selected.href;
-        frame.onload = () => frame.focus();
-        games.className = selected.getAttribute('href').split('/')[0];
+        frame.onload = event => {
+          if (frame === event.target) frame.focus();
+        };
         document.body.append(frame);
       }
 
@@ -504,7 +495,7 @@
         };
       }
       // A file:// game may have an opaque origin. Only the current game can
-      // show the return button, and only while its own start menu is visible.
+      // change the return button when entering or leaving its start menu.
       window.addEventListener('message', event => {
         if (frame && event.source === frame.contentWindow && typeof event.data?.gameMenu === 'boolean') {
           games.hidden = !event.data.gameMenu;

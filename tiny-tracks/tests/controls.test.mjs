@@ -18,7 +18,7 @@ const scene = {
 const context = {
   state,
   scene,
-  performance,
+  boardTime: () => performance.now(),
   gesture: null,
   notice: '',
   tools: ['straight', 'curve'],

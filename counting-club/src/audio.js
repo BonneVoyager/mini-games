@@ -11,7 +11,9 @@ const audio = (() => {
     duck = false,
     once = false;
   const cache = new Map();
+  let sleeping = false, remaining;
   function unlock() {
+    if (sleeping || document.hidden) return;
     if (!ac) {
       const Audio = window.AudioContext || window.webkitAudioContext;
       if (!Audio) return;
@@ -48,9 +50,12 @@ const audio = (() => {
   function compile(url) {
     if (!cache.has(url)) {
       const buffer = fetch(url)
-        .then((response) => response.arrayBuffer())
+        .then((response) => response.ok ? response.arrayBuffer() : Promise.reject())
         .then((bytes) => ac.decodeAudioData(bytes))
-        .catch(() => null);
+        .catch(() => {
+          cache.delete(url);
+          return null;
+        });
       cache.set(url, buffer);
     }
     return cache.get(url);
@@ -62,6 +67,7 @@ const audio = (() => {
   }
   function stop() {
     serial++;
+    remaining = null;
     if (source) {
       try {
         source.stop();
@@ -70,15 +76,35 @@ const audio = (() => {
     }
     hush(false);
   }
+
+  function pause(value) {
+    sleeping = value;
+    if (sleeping) {
+      // Restart only the interrupted word. Earlier tally callbacks must not run twice.
+      const rest = remaining;
+      stop();
+      remaining = rest;
+      ac?.suspend().catch(() => {});
+    } else if (ac) {
+      ac.resume().catch(() => {});
+      if (remaining) {
+        once = true;
+        speak(...remaining);
+      }
+    }
+    music();
+  }
   async function speak(...line) {
     stop();
     const audible = prefs.voice || once;
     once = false;
-    if (!ac || !audible || document.hidden) return;
+    if (!ac || !audible || sleeping || document.hidden) return;
     const ticket = serial;
     hush(true);
-    for (const cue of line.flat()) {
+    const cues = line.flat();
+    for (const [i, cue] of cues.entries()) {
       if (ticket !== serial) return;
+      remaining = cues.slice(i);
       if (typeof cue === 'function') {
         cue();
         continue;
@@ -106,6 +132,7 @@ const audio = (() => {
       });
     }
     if (ticket === serial) {
+      remaining = null;
       source = null;
       hush(false);
     }
@@ -163,7 +190,7 @@ const audio = (() => {
     count: [[623, 0, 0.15, 0.04]]
   };
   function effect(name) {
-    if (prefs.sound && ac && !document.hidden) for (const note of sounds[name]) tone(...note);
+    if (prefs.sound && ac && !sleeping && !document.hidden) for (const note of sounds[name]) tone(...note);
   }
   const songs = [
     [
@@ -238,7 +265,7 @@ const audio = (() => {
   function music() {
     if (!ac) return;
     hush(duck);
-    if (!prefs.music || document.hidden) {
+    if (!prefs.music || sleeping || document.hidden) {
       clearInterval(timer);
       timer = null;
       return;
@@ -262,6 +289,7 @@ const audio = (() => {
   }
   return {
     unlock,
+    pause,
     music,
     effect,
     stop,
@@ -277,7 +305,3 @@ const audio = (() => {
 })();
 document.addEventListener('pointerdown', audio.unlock, { passive: true });
 document.addEventListener('keydown', audio.unlock);
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) audio.stop();
-  audio.music();
-});

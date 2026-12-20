@@ -4,10 +4,10 @@ const storageKey = 'counting-club-1';
 const prefs = { lang: 'en', music: true, sound: true, voice: true, level: 1, played: {}, bags: [] };
 try {
   const p = JSON.parse(localStorage.getItem(storageKey));
-  if (p && [1, 2, 3].includes(p.level)) {
+  if (p) {
     for (const name of ['music', 'sound', 'voice']) if (typeof p[name] === 'boolean') prefs[name] = p[name];
     if (p.lang === 'pl') prefs.lang = 'pl';
-    prefs.level = p.level;
+    if ([1, 2, 3].includes(p.level)) prefs.level = p.level;
     labelSets.forEach((labels, i) => {
       const bag = p.bags?.[i];
       const valid = (id) => Number.isInteger(id) && id >= 0 && id < labels.length;
@@ -22,7 +22,7 @@ try {
     });
     for (const [key, record] of Object.entries(p.played || {})) {
       if (!/^[012]-[123]$/.test(key) || !record) continue;
-      const { round, deck } = record,
+      const { round, deck, moves } = record,
         limit = key.endsWith('3') ? 10 : 5;
       if (
         Number.isInteger(round) &&
@@ -37,11 +37,15 @@ try {
             pair.every(Number.isInteger) &&
             pair[0] >= 0 &&
             pair[1] >= 1 &&
-            pair[1] <= 5 &&
+            pair[1] <= (key.endsWith('1') ? 1 : 5) &&
             pair[0] + pair[1] <= limit
         )
-      )
-        prefs.played[key] = { round, deck };
+      ) {
+        const valid = { round, deck };
+        if (Number.isInteger(moves) && moves >= 0 && moves <= deck[Math.floor(round / 2)][1])
+          valid.moves = moves;
+        prefs.played[key] = valid;
+      }
     }
   }
 } catch {}

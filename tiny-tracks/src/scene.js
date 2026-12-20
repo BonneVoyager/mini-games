@@ -35,7 +35,6 @@ const scene = (() => {
     img.src = 'assets/' + name + '.webp';
     art[name] = img;
   }
-  const ready = Promise.all([trainSprites.ready, ...Object.values(art).map((pic) => pic.decode())]);
   let tall, unit, step, left, top, pixel, cols, rows, track, second, level;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const steam = [],
@@ -218,7 +217,7 @@ const scene = (() => {
       }
     }
     placing.length = 0;
-    placedAt = performance.now();
+    placedAt = boardTime();
     state.pieces.forEach((mask, id) => {
       if (!mask) return;
       if (lastPieces && lastPieces[id] !== mask && !calm.matches && state.phase === 'building') {
@@ -627,7 +626,10 @@ const scene = (() => {
       showSwipe(now - state.showAfter);
   }
   return {
-    ready,
+    // Downloads start above. Decode when main.js is ready to handle failures.
+    get ready() {
+      return Promise.all([trainSprites.ready, ...Object.values(art).map((pic) => pic.decode())]);
+    },
     resize,
     locate,
     center,

@@ -5,10 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#355b46" />
     <title>Sylabki · Leśna przygoda</title>
-    <link rel="icon" href="assets/art/fox.webp" />
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
+    <link rel="icon" sizes="16x16 32x32 48x48" href="assets/favicon.ico" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
+    <div id="loading">
+      <b>Sylabki</b>
+      <span role="status">Ładowanie…</span>
+      <a href="index.html">Spróbuj ponownie</a>
+    </div>
     <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
       <symbol id="icon-house" viewBox="0 0 32 32">
         <path
@@ -68,6 +75,14 @@
     </svg>
     <main>
       <header>
+        <button id="home" class="round" aria-label="Wróć do menu" hidden>
+          <svg><use href="#icon-house"></use></svg>
+        </button>
+        <div id="stage-label" hidden></div>
+        <div id="trail" role="img" hidden></div>
+        <button id="settings" class="round" aria-label="Ustawienia">
+          <svg><use href="#icon-gear"></use></svg>
+        </button>
         <button id="music-toggle" class="round" aria-label="Muzyka w menu" aria-pressed="false">
           <svg viewBox="0 0 32 32" aria-hidden="true">
             <path
@@ -78,14 +93,6 @@
               <path d="m4 4 24 24" stroke="currentColor" stroke-width="3.5" />
             </g>
           </svg>
-        </button>
-        <button id="home" class="round" aria-label="Wróć do menu" hidden>
-          <svg><use href="#icon-house"></use></svg>
-        </button>
-        <div id="stage-label" hidden></div>
-        <div id="trail" role="img" hidden></div>
-        <button id="settings" class="round" aria-label="Ustawienia">
-          <svg><use href="#icon-gear"></use></svg>
         </button>
       </header>
       <section id="welcome" class="scene">
@@ -163,6 +170,7 @@
         </p>
       </section>
     </dialog>
+    <script src="src/loading.js"></script>
     <script src="src/rules.js"></script>
     <script src="src/practice.js"></script>
     <script src="src/storage.js"></script>

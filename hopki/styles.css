@@ -108,6 +108,10 @@ header {
   font-size: clamp(18px, 4.5vmin, 44px);
   letter-spacing: -.03em;
 }
+.embedded #language {
+  position: relative;
+  top: calc(clamp(44px, 7vmin, 68px) + 2.5vmin);
+}
 [data-screen=home] header {
   position: absolute;
   top: env(safe-area-inset-top);
@@ -181,7 +185,7 @@ header {
   .brand { width: 67%; max-width: 46cqh; }
   .categories { width: min(92cqw, 47cqh); grid-template-columns: 1fr 1fr; gap: 3.5cqh 2.5cqh; }
   .category { box-shadow: 0 1.1vmin var(--lip); }
-  [data-screen=home] .round { width: min(12vw, 8vh); height: min(12vw, 8vh); }
+  [data-screen=home] .round { width: max(44px, min(12vw, 8vh)); height: max(44px, min(12vw, 8vh)); }
 }
 #menu { display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; }
 .choices {
@@ -219,6 +223,17 @@ header {
 .choice:nth-child(4)::before { background:#75bc61df; transform:rotate(4deg); }
 .choice:nth-child(5)::before { background:#ffa647e0; }
 .choice:nth-child(6)::before { background:#55aadee0; transform:rotate(3deg); }
+:is(.category, .choice)[aria-current=true]::after {
+  content: "";
+  position: absolute;
+  top: 3%;
+  right: 4%;
+  width: clamp(22px, 5vmin, 40px);
+  aspect-ratio: 1;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #138059 center / 58% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 3l9 5-9 5z' fill='white' stroke='white' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
 .choice span { min-height: 0; min-width: 0; }
 .choice span > * { display: block; width: 100%; height: 100%; object-fit: contain; }
 .choice b { font-size: min(10.6cqw, 15.5cqh); font-weight: inherit; margin-top: 1cqh; }
@@ -1407,4 +1422,52 @@ header {
 @container (aspect-ratio < 6/5) {
   .cx-model .cx-paints { display: flex; visibility: hidden; }
   .cx-model .cx-eye { height: min(16cqw, 13cqh); }
+}
+
+/* Keep the menu laid out for the first frame, but out of the tab order. */
+#loading ~ * { visibility: hidden; }
+#loading {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: .55em;
+  font-size: clamp(20px, 4vmin, 32px);
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 42%, #fffdf2 5%, #ffe194 90%);
+}
+#loading::before {
+  content: "";
+  width: clamp(72px, 29vmin, 168px);
+  aspect-ratio: 1;
+  background: #fff2bb url("assets/icon-192.png") center / cover;
+  border: .22em solid white;
+  border-radius: 26%;
+  box-shadow: 0 .18em #f1d89d, 0 .5em .65em #54391030;
+  margin-bottom: .6em;
+}
+#loading b {
+  font-size: min(8vw, 1.65em);
+  font-weight: inherit;
+  text-shadow: 0 .06em white;
+}
+/* A stalled request can include the startup script itself. */
+#loading:not(.failed) a { animation: offer-retry 0s 15s backwards !important; }
+@keyframes offer-retry {
+  from { visibility: hidden; }
+}
+#loading a {
+  padding: .6em 1.2em;
+  color: white;
+  background: #126343;
+  border-radius: 2em;
+  box-shadow: 0 .16em #09452f;
+  text-decoration: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #loading:not(.failed)::before { animation: loading-bob 1.35s ease-in-out infinite; }
+  @keyframes loading-bob {
+    50% { transform: translateY(-.35em) rotate(-4deg); }
+  }
 }

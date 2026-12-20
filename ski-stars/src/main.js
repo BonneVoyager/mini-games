@@ -38,7 +38,7 @@ addEventListener('resize', () => {
 function frame(now) {
   const dt = clamp((now - last) / 1000, 0.001, renderer ? 0.074 : 0.137);
   last = now;
-  if (mode !== 'paused' && mode !== 'levels') {
+  if (!away && mode !== 'paused' && mode !== 'levels') {
     time += dt;
     sound.tick();
     if (mode === 'run') update(dt);
@@ -63,5 +63,6 @@ wardrobe.init();
 home();
 drawWorld();
 weather();
+startup.ready();
 last = performance.now();
 requestAnimationFrame(frame);

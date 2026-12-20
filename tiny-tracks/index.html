@@ -4,10 +4,18 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <title>Tiny Tracks</title>
-    <link rel="icon" href="assets/ticket.webp" />
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
+    <link rel="icon" sizes="16x16 32x32 48x48" href="assets/favicon.ico" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
+    <div id="loading">
+      <b>Tiny Tracks</b>
+      <span role="status">Loading…</span>
+      <a href="index.html">Try again</a>
+    </div>
+    <script src="src/loading.js"></script>
     <svg width="0" height="0" style="position: absolute" aria-hidden="true">
       <symbol id="map-icon" viewBox="0 0 48 48">
         <path d="M3 11 15 5v32L3 43zm16-6 11 6v32l-11-6zm15 6 11-6v32l-11 6z" />

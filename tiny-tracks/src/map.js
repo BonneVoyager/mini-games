@@ -171,7 +171,7 @@ const worldMap = (() => {
     railAudio.play('rock');
     timeout = setTimeout(() => (status.hidden = true), 2300);
   }
-  function choose(i, tickets, play) {
+  function choose(i, tickets, play, replay) {
     lastStop = i;
     const world = railNames.world(i);
     dialog.dataset.world = stops[i].id;
@@ -186,12 +186,14 @@ const worldMap = (() => {
       const btn = document.createElement('button');
       const done = index < tickets;
       const locked = index > tickets;
+      const continuing = index === replay;
+      if (continuing) btn.className = 'resume';
       btn.textContent = String(index + 1);
       btn.setAttribute(
         'aria-label',
         railText(
-          'Puzzle ' + (index + 1) + (locked ? ', locked' : done ? ', completed' : ''),
-          'Trasa ' + (index + 1) + (locked ? ', zamknięta' : done ? ', ukończona' : '')
+          'Puzzle ' + (index + 1) + (locked ? ', locked' : continuing ? ', continue' : done ? ', completed' : ''),
+          'Trasa ' + (index + 1) + (locked ? ', zamknięta' : continuing ? ', graj dalej' : done ? ', ukończona' : '')
         )
       );
       if (locked || done) {
@@ -219,9 +221,10 @@ const worldMap = (() => {
     stop();
     dialog.showModal();
     notifyPicker();
-    (routes.querySelector('[aria-current]') || routes.firstElementChild).focus({ preventScroll: true });
+    const next = routes.querySelector('.resume') || routes.querySelector('[aria-current]') || routes.firstElementChild;
+    next.focus({ preventScroll: true });
   }
-  function show(tickets, play, build) {
+  function show({ tickets, replay }, play, build) {
     page.hidden = false;
     notifyPicker();
     status.hidden = true;
@@ -248,7 +251,8 @@ const worldMap = (() => {
       };
     }
     stops.forEach((btn, i) => {
-      destination(btn, railNames.world(i).name, i * 10, () => choose(i, tickets, play));
+      btn.classList.toggle('resume', !!replay && Math.floor(replay.index / 10) === i);
+      destination(btn, railNames.world(i).name, i * 10, () => choose(i, tickets, play, replay?.index));
     });
     destination(workshop, railNames.reward(journey.rewards[3]), 3, build);
     ticketsOnMap = tickets;
@@ -267,7 +271,6 @@ const worldMap = (() => {
     stops[lastStop].focus({ preventScroll: true });
     resume();
   });
-  document.addEventListener('visibilitychange', resume);
   reduced.addEventListener('change', resume);
-  return { show, hide, layout };
+  return { show, hide, layout, stop, resume };
 })();

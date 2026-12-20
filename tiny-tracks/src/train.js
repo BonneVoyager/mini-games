@@ -100,5 +100,12 @@ const trainSprites = (() => {
     return { x: x + reach * Math.cos(a), y: y + reach * Math.sin(a) - 2.33 * scale };
   }
 
-  return { draw, chimney, ready: Promise.all(Object.values(sheets).map((sheet) => sheet.decode())) };
+  let ready;
+  return {
+    draw,
+    chimney,
+    get ready() {
+      return ready ??= Promise.all(Object.values(sheets).map((sheet) => sheet.decode()));
+    }
+  };
 })();

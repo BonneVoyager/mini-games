@@ -183,6 +183,16 @@ h2 { font-size: clamp(22px, 4.65vmin, 54px); margin: 0; text-align: center; }
   filter: drop-shadow(0 .8vmin .45vmin #74351052);
 }
 #friends button:active { transform: translateY(1.5%) scale(.97); }
+#friends button[aria-current="true"] img {
+  filter: drop-shadow(0 0 .85vmin #fffbc4) drop-shadow(0 .75vmin .5vmin #a45113aa);
+}
+#friends .missing-portrait::after {
+  content: attr(aria-label);
+  font-size: clamp(20px, 4vmin, 42px);
+  padding: .5em .7em;
+  border-radius: 2em;
+  background: var(--surface);
+}
 
 /* The left side is a stage. The right side is a wooden armoire. */
 #closet {
@@ -206,6 +216,20 @@ h2 { font-size: clamp(22px, 4.65vmin, 54px); margin: 0; text-align: center; }
   border-radius: 48%;
 }
 #model canvas, #picture canvas { width: 100%; height: 100%; }
+.pose[data-retry] canvas { visibility: hidden; }
+.pose[data-retry]::after {
+  content: attr(data-retry);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  border-radius: 2em;
+  padding: .8em 1em;
+  background: var(--surface);
+  box-shadow: 0 .25em #e1b979;
+  white-space: nowrap;
+}
+#photo:disabled { opacity: .5; }
 #cushion {
   position: absolute;
   bottom: 0;
@@ -536,4 +560,52 @@ dialog .close { position: absolute; top: 1.5vmin; right: 2vmin; color: #ce4444; 
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none; animation: none !important; }
+}
+
+/* Keep the menu laid out for the first frame, but out of the tab order. */
+#loading ~ * { visibility: hidden; }
+#loading {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: .55em;
+  font-size: clamp(20px, 4vmin, 32px);
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 42%, #fffdf2 5%, #ffc196 90%);
+}
+#loading::before {
+  content: "";
+  width: clamp(72px, 29vmin, 168px);
+  aspect-ratio: 1;
+  background: #fff2bb url("assets/icon-192.png") center / cover;
+  border: .22em solid white;
+  border-radius: 26%;
+  box-shadow: 0 .18em #f1d89d, 0 .5em .65em #54391030;
+  margin-bottom: .6em;
+}
+#loading b {
+  font-size: min(8vw, 1.65em);
+  font-weight: inherit;
+  text-shadow: 0 .06em white;
+}
+/* A stalled request can include the startup script itself. */
+#loading:not(.failed) a { animation: offer-retry 0s 15s backwards !important; }
+@keyframes offer-retry {
+  from { visibility: hidden; }
+}
+#loading a {
+  padding: .6em 1.2em;
+  color: white;
+  background: #126343;
+  border-radius: 2em;
+  box-shadow: 0 .16em #09452f;
+  text-decoration: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #loading:not(.failed)::before { animation: loading-bob 1.35s ease-in-out infinite; }
+  @keyframes loading-bob {
+    50% { transform: translateY(-.35em) rotate(-4deg); }
+  }
 }

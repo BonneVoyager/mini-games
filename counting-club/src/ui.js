@@ -41,6 +41,18 @@ function icon(name) {
 }
 
 const image = (name, cls = '') => '<img alt="" class="' + cls + '" data-art="' + name + '">';
+// Keep objects countable if a picture is unavailable. The cover has its own retry screen.
+app.addEventListener('error', (event) => {
+  const img = event.target;
+  if (!(img instanceof HTMLImageElement) || $('#loading')) return;
+  const tile = img.closest('.tile');
+  if (tile) tile.textContent = tile.title;
+  else {
+    img.removeAttribute('src');
+    if (img.closest('#pieces, #done, #ghost')) img.classList.add('token');
+  }
+}, true);
+
 function hydrate(root) {
   for (const img of root.querySelectorAll('img[data-art]'))
     if (!img.hasAttribute('src')) img.src = asset(img.dataset.art);
@@ -101,7 +113,7 @@ function topbar() {
   const home = view === 'home',
     game = view === 'game';
   const left = home
-    ? clip('music', words.music, 'music', prefs.music ? '' : 'muted')
+    ? ''
     : game
       ? clip('home', words.home, 'home') + clip('change', words.change, 'grid')
       : clip('back', words.back, 'prev');
@@ -114,6 +126,7 @@ function topbar() {
     '<div>' +
     repeat +
     clip('settings', words.settings, 'gear') +
+    (home ? clip('music', words.music, 'music', prefs.music ? '' : 'muted') : '') +
     '</div>';
   hydrate(nav);
   if (game) {

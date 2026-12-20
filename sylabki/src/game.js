@@ -185,8 +185,16 @@ function narrate(line, force = false) {
   const prompt = (force ? sound.replay : sound.say)(...line);
   lastPrompt = prompt;
   replay.classList.toggle('speaking', prefs.voice || force);
-  prompt.then(() => {
-    if (prompt === lastPrompt) replay.classList.remove('speaking');
+  prompt.then((result) => {
+    if (prompt !== lastPrompt) return;
+    replay.classList.remove('speaking');
+    if (result !== 'missing' || !inLesson()) return;
+    const walk = activeStage(prefs).walk;
+    const { kind, target, game, mode } = currentStep(walk);
+    // A missing voice clip must not leave the child guessing which sign to tap.
+    if (walk.answered || kind !== 'point' || mode || game === 'owl') return;
+    const verb = game === 'mushrooms' ? 'Zbierz' : game ? 'Ułóż' : 'Pokaż';
+    caption.textContent = verb + ' ' + target + (target.endsWith('.') ? '' : '.');
   });
 }
 

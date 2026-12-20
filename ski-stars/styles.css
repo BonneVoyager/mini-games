@@ -301,11 +301,26 @@ h2,
   box-shadow: 0 0.12em #ae4426;
   text-shadow: 0 2px #ce5822;
 }
+#playLevel {
+  display: grid;
+  place-items: center;
+  width: 1.5em;
+  height: 1.5em;
+  font-size: .73em;
+  color: #155e30;
+  background: #fffce9;
+  border-radius: 50%;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+}
+.level[aria-current="true"] { outline: .18em solid #91f635; }
+#closetHome,
 #back,
 #home {
   position: absolute;
   top: var(--safeT);
   left: var(--safeX);
+  z-index: 1;
 }
 .board .big {
   font-size: 1em;
@@ -500,7 +515,7 @@ h2,
     height: 2.2em;
   }
   #sounds {
-    flex-direction: column;
+    flex-direction: column-reverse;
   }
   #progress {
     left: 54%;
@@ -741,4 +756,52 @@ h2,
 }
 @media (orientation: landscape) and (max-width: 650px) {
   #looks { --panel: min(51vw, 95vh); }
+}
+
+/* Keep the menu laid out for the first frame, but out of the tab order. */
+#loading ~ * { visibility: hidden; }
+#loading {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: .55em;
+  font-size: clamp(20px, 4vmin, 32px);
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 42%, #fffdf2 5%, #80ceff 90%);
+}
+#loading::before {
+  content: "";
+  width: clamp(72px, 29vmin, 168px);
+  aspect-ratio: 1;
+  background: #fff2bb url("assets/icon-192.png") center / cover;
+  border: .22em solid white;
+  border-radius: 26%;
+  box-shadow: 0 .18em #f1d89d, 0 .5em .65em #54391030;
+  margin-bottom: .6em;
+}
+#loading b {
+  font-size: min(8vw, 1.65em);
+  font-weight: inherit;
+  text-shadow: 0 .06em white;
+}
+/* A stalled request can include the startup script itself. */
+#loading:not(.failed) a { animation: offer-retry 0s 15s backwards !important; }
+@keyframes offer-retry {
+  from { visibility: hidden; }
+}
+#loading a {
+  padding: .6em 1.2em;
+  color: white;
+  background: #126343;
+  border-radius: 2em;
+  box-shadow: 0 .16em #09452f;
+  text-decoration: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #loading:not(.failed)::before { animation: loading-bob 1.35s ease-in-out infinite; }
+  @keyframes loading-bob {
+    50% { transform: translateY(-.35em) rotate(-4deg); }
+  }
 }

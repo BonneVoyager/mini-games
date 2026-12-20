@@ -3,11 +3,12 @@
 const railAudio = (() => {
   let context, mix, output, narrator, steam;
   let enabled = true;
+  let paused = false;
   let downbeat = false;
   let score, band, instruments, timer, step, due;
 
   function unlock() {
-    if (!enabled) return;
+    if (!enabled || paused) return;
     if (!context) {
       try {
         context = new (window.AudioContext || window.webkitAudioContext)();
@@ -20,7 +21,6 @@ const railAudio = (() => {
         const samples = steam.getChannelData(0);
         for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
         context.onstatechange = schedule;
-        document.addEventListener('visibilitychange', fade);
         fade();
       } catch {
         context = null;
@@ -41,15 +41,24 @@ const railAudio = (() => {
     if (context) fade();
   }
 
+  function setPaused(value) {
+    paused = value;
+    if (!context) return;
+    fade();
+    if (paused) context.suspend().catch(() => {});
+    // A quick return can arrive before the preceding suspend has settled.
+    else if (enabled) context.resume().catch(() => {});
+  }
+
   function fade() {
-    const audible = enabled && !document.hidden;
+    const audible = enabled && !paused;
     if (!audible) narrator.stop();
     mix.gain.setTargetAtTime(audible ? 1 : 0, context.currentTime, 0.015);
     schedule();
   }
 
   function speak(cue, delay) {
-    if (enabled && !document.hidden) narrator?.speak(cue, delay);
+    if (enabled && !paused) narrator?.speak(cue, delay);
   }
 
   function strike(source, start, volume, length, attack, filter, hold = 0, bus = output) {
@@ -281,7 +290,7 @@ const railAudio = (() => {
   // Web Audio keeps time independently of rendering, even while a level loads.
   function schedule() {
     clearTimeout(timer);
-    if (!score || !enabled || context?.state !== 'running' || document.hidden) return;
+    if (!score || !enabled || context?.state !== 'running' || paused) return;
     band ??= newBand();
     const now = context.currentTime;
     if (!due || due < now) due = now + 0.03;
@@ -294,7 +303,7 @@ const railAudio = (() => {
   }
 
   function play(name, variation = 0) {
-    if (!enabled || !context || document.hidden) return;
+    if (!enabled || !context || paused) return;
     const now = context.currentTime;
 
     function tone(delay, hz, volume, length, from = hz, attack = 0.005, hold = 0) {
@@ -411,6 +420,7 @@ const railAudio = (() => {
     cancelPrompt: () => narrator?.cancelPending(),
     music,
     setEnabled,
+    setPaused,
     get enabled() {
       return enabled;
     }

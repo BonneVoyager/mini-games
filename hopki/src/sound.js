@@ -98,6 +98,8 @@ const HopSound = (() => {
   let voice;
   let context;
   let muted = false;
+  let paused = false;
+  let resumeVoice = false;
 
   // Keep the rotation across activities and remember it separately for each language.
   const cheers = { pl: { remaining: [] }, en: { remaining: [] } };
@@ -114,7 +116,22 @@ const HopSound = (() => {
   }
 
   function stop() {
+    resumeVoice = false;
     voice?.pause();
+  }
+
+  function pause(value) {
+    if (paused === value) return;
+    paused = value;
+    if (paused) {
+      resumeVoice = voice && !voice.paused && !voice.ended;
+      voice?.pause();
+      context?.suspend().catch(() => {});
+    } else if (!muted) {
+      if (resumeVoice) voice.play().catch(() => {});
+      resumeVoice = false;
+      context?.resume().catch(() => {});
+    }
   }
 
   function setLanguage(value) {
@@ -132,16 +149,16 @@ const HopSound = (() => {
 
   function say(id, level) {
     stop();
-    if (muted) return;
+    if (muted || paused || typeof Audio === 'undefined') return;
     voice ??= new Audio();
     voice.src = prompt(id, level).src;
     voice.play().catch(() => {});
   }
 
   function chime(notes = [660]) {
-    if (muted || !window.AudioContext) return;
-    context ??= new AudioContext();
-    if (context.state === 'suspended') context.resume();
+    if (muted || paused || !window.AudioContext) return;
+    try { context ??= new AudioContext(); } catch { return; }
+    if (context.state === 'suspended') context.resume().catch(() => {});
     notes.forEach((frequency, index) => {
       const t = context.currentTime + 0.1 * index;
       const tone = context.createOscillator();
@@ -158,12 +175,16 @@ const HopSound = (() => {
 
   function mute(value) {
     muted = value;
-    if (muted) stop();
+    if (muted) {
+      stop();
+      context?.close().catch(() => {});
+      context = null;
+    }
   }
 
   return {
     get prompts() { return language === 'en' ? en : pl; },
-    setLanguage, prompt, nextCheer, say, stop, chime, mute,
+    setLanguage, prompt, nextCheer, say, stop, pause, chime, mute,
   };
 })();
 

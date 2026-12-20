@@ -9,9 +9,11 @@ const DressSound = (() => {
   let audio, timer, enabled = true, lang = 'en';
   let onMenu = false, themePosition = 0;
   let lastTap = -Infinity;
+  let pageHidden = false;
+  const hidden = () => pageHidden || document.hidden;
 
   function unlock() {
-    if (!enabled || document.hidden) return false;
+    if (!enabled || hidden()) return false;
     try {
       const Context = window.AudioContext || window.webkitAudioContext;
       if (!Context) return false;
@@ -56,7 +58,7 @@ const DressSound = (() => {
       }
       const buffer = await buffers.get(key);
       // The player may have muted, navigated away or tapped again during decoding.
-      if (channels.get(channel) !== clip || document.hidden) return;
+      if (channels.get(channel) !== clip || hidden()) return;
       const source = audio.createBufferSource();
       const gain = audio.createGain();
       source.buffer = buffer;
@@ -85,7 +87,7 @@ const DressSound = (() => {
   }
 
   function syncMenu() {
-    const wanted = onMenu && enabled && !document.hidden;
+    const wanted = onMenu && enabled && !hidden();
     playMusic.hidden = !wanted || audio?.state !== 'suspended';
     if (wanted && audio?.state === 'running') {
       start('theme', 'fx', 'theme');
@@ -117,7 +119,7 @@ const DressSound = (() => {
     clearTimeout(timer);
     timer = setTimeout(() => {
       // Let the current sentence finish. Never queue a backlog of old labels.
-      if (!channels.has('voice') && enabled && !document.hidden) start('voice', lang, name);
+      if (!channels.has('voice') && enabled && !hidden()) start('voice', lang, name);
     }, delay);
   }
 
@@ -174,7 +176,7 @@ const DressSound = (() => {
 
   function stop() {
     clearTimeout(timer);
-    for (const channel of channels.keys()) fade(channel, 0.035);
+    for (const channel of channels.keys()) fade(channel, hidden() ? 0 : 0.035);
     lastTap = -Infinity;
   }
 
@@ -191,11 +193,21 @@ const DressSound = (() => {
   document.addEventListener('click', () => {
     if (onMenu && audio?.state === 'suspended') unlock();
   });
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) stop();
-    else if (onMenu) menu(true);
+  function syncVisibility() {
+    if (hidden()) {
+      stop();
+      audio?.suspend?.().catch(() => {});
+    } else if (onMenu) menu(true);
+  }
+  document.addEventListener('visibilitychange', syncVisibility);
+  window.addEventListener('pagehide', () => {
+    pageHidden = true;
+    syncVisibility();
   });
-  window.addEventListener('pagehide', stop);
-  window.addEventListener('pageshow', event => { if (event.persisted && onMenu) menu(true); });
+  window.addEventListener('pageshow', () => {
+    if (!pageHidden) return;
+    pageHidden = false;
+    syncVisibility();
+  });
   return { set, play, stop, menu };
 })();

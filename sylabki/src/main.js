@@ -9,6 +9,16 @@ const panel = $('#panel');
 const inLesson = () => !$('#lesson').hidden;
 let selectedStage, selectedLevel;
 
+// Keep a missing illustration legible, including when it is a choice on a card.
+activity.addEventListener('error', ({ target }) => {
+  if (!(target instanceof HTMLImageElement)) return;
+  if (!target.alt) return target.remove();
+  const label = document.createElement('strong');
+  label.className = target.className + ' picture-word';
+  label.textContent = target.alt;
+  target.replaceWith(label);
+}, true);
+
 function showPanel(parent) {
   sound.stop();
   replay.classList.remove('speaking');
@@ -239,4 +249,9 @@ document.addEventListener('keydown', (e) => {
   }
 });
 showScene('welcome');
+// Only the welcome art blocks play. Lessons keep downloading in the background.
+const forest = new Image();
+forest.src = 'assets/art/forest.webp';
+const welcomeArt = [forest, ...document.querySelectorAll('#welcome img')];
+Promise.all(welcomeArt.map(image => image.decode())).then(startup.ready, startup.fail);
 preloadMedia();

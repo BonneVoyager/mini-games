@@ -197,7 +197,7 @@ const controls = (() => {
       if (g.fromTrain && id !== first) {
         if (state.check.ready) ride();
         else {
-          state.showAfter = performance.now() + 200;
+          state.showAfter = boardTime() + 200;
           railAudio.play('whistle');
           say('draw');
         }

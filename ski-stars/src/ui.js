@@ -3,6 +3,12 @@
 let previewed = false;
 let mouseStart = null,
   last = 0;
+let lastTrail = -1;
+try {
+  const saved = localStorage.getItem('ski-stars.trail');
+  lastTrail = levels.findIndex(level => level.id === saved);
+} catch { /* Start on Pine Peak without storage. */ }
+
 // Keep records for this session even if the browser blocks storage for local files.
 const records = levels.map((level) => {
   try {
@@ -43,7 +49,7 @@ function panels(to) {
     picker: to === 'levels',
     hud: to === 'run',
     modal: to === 'paused' || to === 'finish',
-    sounds: to !== 'run' && to !== 'closet'
+    sounds: to !== 'run'
   }))
     $(id).hidden = !show;
   for (let a of ['left', 'right', 'jump']) $(a).classList.remove('down');
@@ -51,6 +57,9 @@ function panels(to) {
 }
 function home() {
   panels('menu');
+  $('playLevel').hidden = lastTrail < 0;
+  $('playLevel').textContent = lastTrail < 0 ? '' : lastTrail + 1;
+  $('play').setAttribute('aria-label', lastTrail < 0 ? 'Play' : 'Play level ' + (lastTrail + 1));
   stage = 0;
   sound.roll(false);
   cover.visible = true;
@@ -60,6 +69,8 @@ function home() {
   resize();
 }
 function start(n) {
+  lastTrail = n;
+  try { localStorage.setItem('ski-stars.trail', levels[n].id); } catch { /* Session only. */ }
   panels('run');
   bursts.length = sparkles.length = 0;
   cue = won = 0;
@@ -114,8 +125,9 @@ function finish() {
 function choose() {
   panels('levels');
   levels.forEach(({ id }, n) => {
-    if (!records[n]) return;
     const card = $(id);
+    card.setAttribute('aria-current', String(n === lastTrail));
+    if (!records[n]) return;
     let best = card.querySelector('.best');
     if (!best) {
       best = document.createElement('span');
@@ -127,8 +139,9 @@ function choose() {
     best.setAttribute('aria-label', 'Best ' + records[n]);
   });
   if (!previewed) {
-    const buffer = document.querySelector('.level canvas').cloneNode();
-    levels.forEach((_, n) => preview(n, buffer));
+    // WebKit can defer copying the foreground until the next trail is drawn.
+    const template = document.querySelector('.level canvas');
+    levels.forEach((_, n) => preview(n, template.cloneNode()));
     previewed = true;
   }
 }
@@ -140,7 +153,7 @@ function button(id, act) {
     e.currentTarget.blur?.();
   });
 }
-button('play', () => start(0));
+button('play', () => start(Math.max(0, lastTrail)));
 button('choose', choose);
 function closeCloset() {
   panels('menu');
@@ -151,6 +164,7 @@ button('dress', () => {
   wardrobe.open();
 });
 button('dressed', closeCloset);
+button('closetHome', closeCloset);
 button('pause', pause);
 levels.forEach((level, n) => button(level.id, () => start(n)));
 button('home', home);
@@ -212,7 +226,7 @@ addEventListener('keydown', (e) => {
   } else if ((k === 'Space' || k === 'Enter') && !e.target.closest?.('button')) {
     e.preventDefault();
     sound.init();
-    if (mode === 'menu') start(0);
+    if (mode === 'menu') $('play').click();
     else if (mode === 'paused' || mode === 'finish') resume();
   } else if (mode === 'levels' && /^Digit[1-9]$/.test(k)) {
     const index = Number(k.slice(-1)) - 1;
@@ -223,8 +237,20 @@ addEventListener('keyup', (e) => {
   if (keys[e.code]) $(keys[e.code]).classList.remove('down');
 });
 addEventListener('blur', pause);
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) pause();
-  if (mode === 'menu' || mode === 'closet') sound.menu(!document.hidden);
-});
+// Keep the pause screen up on return so the skier waits for a deliberate tap.
+let away = document.hidden;
+function visibility(hidden) {
+  away = hidden;
+  if (hidden) {
+    pause();
+    sound.sleep();
+  } else {
+    last = performance.now();
+    if (mode === 'menu' || mode === 'closet') sound.menu(true);
+  }
+}
+document.addEventListener('visibilitychange', () => visibility(document.hidden));
+addEventListener('pagehide', () => visibility(true));
+addEventListener('pageshow', () => visibility(document.hidden));
+cv.addEventListener('webglcontextlost', pause);
 addEventListener('contextmenu', (e) => e.preventDefault());

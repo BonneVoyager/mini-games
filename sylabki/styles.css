@@ -84,7 +84,11 @@ header {
   pointer-events: none;
 }
 header button {
+  flex: none;
   pointer-events: auto;
+}
+#music-toggle {
+  margin-left: clamp(7px, 1.3vmin, 15px);
 }
 #music-toggle[aria-pressed='true'] .muted {
   display: none;
@@ -267,12 +271,22 @@ h1 {
 }
 #stage-label {
   margin: 0 auto;
+  text-align: center;
+  text-wrap: balance;
   font-size: clamp(14px, 2.8vmin, 26px);
   padding: 0.48em 0.94em;
-  white-space: nowrap;
+}
+/* Leave the top left clear for the picker, even on smaller phones. */
+header:has(#stage-label:not([hidden])) {
+  padding-left: calc(2 * var(--corner) + 10px);
+}
+@media (max-width: 630px) {
+  header:has(#stage-label:not([hidden])) {
+    padding-left: calc(var(--corner) + 8px);
+  }
 }
 #stage-label:not([hidden]) ~ #settings {
-  margin-left: 0;
+  margin-left: 6px;
 }
 #trail {
   position: absolute;
@@ -598,6 +612,16 @@ footer .round {
 .card img {
   border-radius: 17%;
 }
+.picture-word {
+  display: grid;
+  place-items: center;
+  max-width: 100%;
+  background: #fff3d4;
+  color: var(--ink);
+  font-size: clamp(15px, 3.4vmin, 30px);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
 .cards .tick {
   font-size: calc(var(--width) * 0.16);
   right: -3%;
@@ -851,6 +875,9 @@ input {
     flex-direction: column;
     justify-content: center;
     gap: 2.5dvh;
+  }
+  #welcome {
+    padding-top: var(--corner);
   }
   .menu {
     display: contents;
@@ -1249,5 +1276,53 @@ input {
   *:after {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* Keep the menu laid out for the first frame, but out of the tab order. */
+#loading ~ * { visibility: hidden; }
+#loading {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: .55em;
+  font-size: clamp(20px, 4vmin, 32px);
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 42%, #fffdf2 5%, #99dbac 90%);
+}
+#loading::before {
+  content: "";
+  width: clamp(72px, 29vmin, 168px);
+  aspect-ratio: 1;
+  background: #fff2bb url("assets/icon-192.png") center / cover;
+  border: .22em solid white;
+  border-radius: 26%;
+  box-shadow: 0 .18em #f1d89d, 0 .5em .65em #54391030;
+  margin-bottom: .6em;
+}
+#loading b {
+  font-size: min(8vw, 1.65em);
+  font-weight: inherit;
+  text-shadow: 0 .06em white;
+}
+/* A stalled request can include the startup script itself. */
+#loading:not(.failed) a { animation: offer-retry 0s 15s backwards !important; }
+@keyframes offer-retry {
+  from { visibility: hidden; }
+}
+#loading a {
+  padding: .6em 1.2em;
+  color: white;
+  background: #126343;
+  border-radius: 2em;
+  box-shadow: 0 .16em #09452f;
+  text-decoration: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #loading:not(.failed)::before { animation: loading-bob 1.35s ease-in-out infinite; }
+  @keyframes loading-bob {
+    50% { transform: translateY(-.35em) rotate(-4deg); }
   }
 }

@@ -91,6 +91,26 @@ test('older saves and unknown languages keep their progress and use English', ()
   }
 });
 
+test('partial moves survive reload and bad fields do not erase healthy worlds or preferences', () => {
+  const deck = makeDeck(3);
+  const played = {
+    '0-3': { deck, round: 0, moves: 1 },
+    '1-3': { deck, round: 1, moves: 2 },
+    '2-3': { deck, round: 1, moves: 50 },
+    '0-1': { deck: [[0, 4], ...makeDeck(1).slice(1)], round: 0 }
+  };
+  const saved = { lang: 'pl', music: false, level: -1, played };
+  const { prefs } = load({ getItem: () => JSON.stringify(saved) });
+  assert.equal(prefs.level, 1);
+  assert.equal(prefs.lang, 'pl');
+  assert.equal(prefs.music, false);
+  assert.equal(prefs.played['0-3'].moves, 1);
+  assert.equal(prefs.played['1-3'].moves, 2);
+  assert.equal(prefs.played['2-3'].moves, undefined);
+  assert.equal(prefs.played['2-3'].round, 1);
+  assert.equal(prefs.played['0-1'], undefined);
+});
+
 test('invalid progress is skipped and blocked storage does not prevent play', () => {
   const { prefs } = load({
     getItem: () =>

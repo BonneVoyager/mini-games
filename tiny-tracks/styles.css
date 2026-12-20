@@ -47,7 +47,7 @@ main,
 }
 main {
   overflow: clip;
-  background: right top / 100% 100% no-repeat;
+  background: #b6d871 right top / 100% 100% no-repeat;
 }
 header {
   position: absolute;
@@ -559,6 +559,15 @@ button:not(:disabled):active {
   height: var(--round);
   font-size: clamp(17px, 4.18vmin, 43px);
 }
+#world.embedded #tickets {
+  left: calc(max(10px, var(--edge)) + clamp(44px, 7vmin, 68px) + max(7px, 1.55vmin));
+}
+@media (max-width: 560px) {
+  #world.embedded #tickets {
+    font-size: 15px;
+    padding-right: .4em;
+  }
+}
 #tickets img {
   width: 1.74em;
   height: 1.74em;
@@ -743,8 +752,14 @@ h1 {
   text-shadow: 0 0.3vmin #258b1a;
   padding: 0;
 }
-#levels button:focus:not(:focus-visible) {
+#levels button:not(.resume):focus:not(:focus-visible) {
   outline: none;
+}
+.stop.resume span,
+#snow.resume,
+#levels button.resume {
+  outline: max(3px, .55vmin) solid #087cba;
+  outline-offset: 1px;
 }
 @media (max-height: 500px) and (min-aspect-ratio: 117/100) {
   #routes {
@@ -900,5 +915,53 @@ h1 {
   #island-message {
     top: calc(var(--top) + clamp(39px, 9.3vmin, 88px) + 2.5vmin);
     font-size: min(4vw, 2.4vh);
+  }
+}
+
+/* Keep the menu laid out for the first frame, but out of the tab order. */
+#loading ~ * { visibility: hidden; }
+#loading {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: .55em;
+  font-size: clamp(20px, 4vmin, 32px);
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 42%, #fffdf2 5%, #bade82 90%);
+}
+#loading::before {
+  content: "";
+  width: clamp(72px, 29vmin, 168px);
+  aspect-ratio: 1;
+  background: #fff2bb url("assets/icon-192.png") center / cover;
+  border: .22em solid white;
+  border-radius: 26%;
+  box-shadow: 0 .18em #f1d89d, 0 .5em .65em #54391030;
+  margin-bottom: .6em;
+}
+#loading b {
+  font-size: min(8vw, 1.65em);
+  font-weight: inherit;
+  text-shadow: 0 .06em white;
+}
+/* A stalled request can include the startup script itself. */
+#loading:not(.failed) a { animation: offer-retry 0s 15s backwards !important; }
+@keyframes offer-retry {
+  from { visibility: hidden; }
+}
+#loading a {
+  padding: .6em 1.2em;
+  color: white;
+  background: #126343;
+  border-radius: 2em;
+  box-shadow: 0 .16em #09452f;
+  text-decoration: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #loading:not(.failed)::before { animation: loading-bob 1.35s ease-in-out infinite; }
+  @keyframes loading-bob {
+    50% { transform: translateY(-.35em) rotate(-4deg); }
   }
 }

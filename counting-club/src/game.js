@@ -9,22 +9,51 @@ let view = 'home',
   moves = 0,
   locked = false,
   wrong = 0;
-let activity = 0,
-  autoTimers = [];
+let activity = 0;
+const autoTimers = new Set();
+let paused = false;
 let deck;
 
 const worldSettings = [kitchen, animalWorld, jumps];
 const activeWorld = () => worldSettings[world];
 const actionForTask = () => activeWorld().actions[+subtract()];
 
-function later(fn, ms) {
-  const id = setTimeout(fn, ms);
-  autoTimers.push(id);
-  return id;
+function schedule(timer) {
+  timer.due = performance.now() + timer.remaining;
+  timer.id = setTimeout(() => {
+    autoTimers.delete(timer);
+    timer.fn();
+  }, timer.remaining);
+}
+function later(fn, remaining) {
+  const timer = { fn, remaining };
+  autoTimers.add(timer);
+  if (!paused) schedule(timer);
 }
 function wipeTimers() {
-  autoTimers.forEach(clearTimeout);
-  autoTimers = [];
+  for (const timer of autoTimers) clearTimeout(timer.id);
+  autoTimers.clear();
+}
+
+// Keep a move and its animation in step, even when the tablet locks mid-jump.
+function pauseGame(value) {
+  if (value === paused) return;
+  paused = value;
+  audio.pause(paused);
+  if (paused) {
+    cancelDrag();
+    clearSky();
+  }
+  for (const timer of autoTimers) {
+    if (paused) {
+      clearTimeout(timer.id);
+      timer.remaining = Math.max(0, timer.due - performance.now());
+    } else schedule(timer);
+  }
+  for (const animation of scene.getAnimations({ subtree: true })) {
+    if (paused) animation.pause();
+    else if (animation.playState === 'paused') animation.play();
+  }
 }
 
 const saveKey = () => world + '-' + prefs.level;
@@ -67,10 +96,10 @@ function instruct(intro = false, newSubject = false) {
 
 function runRound(intro = false, newSubject = false) {
   phase = 'move';
-  moves = 0;
+  moves = prefs.played[saveKey()]?.moves ?? 0;
   locked = false;
   wrong = 0;
-  prefs.played[saveKey()] = { round, deck };
+  prefs.played[saveKey()] = { round, deck, moves };
   save();
   page(
     'game',
@@ -91,8 +120,9 @@ function runRound(intro = false, newSubject = false) {
   if (world === 2) {
     makeJumpPads(stage);
   } else {
-    for (let j = 0; j < task.a; j++) newPiece();
+    for (let j = 0; j < current(); j++) newPiece();
   }
+  if (moves === task.step) return ask();
   position();
   showAction();
   if (newSubject)
@@ -162,7 +192,7 @@ function showAction() {
 }
 
 function move(which, from) {
-  if (phase !== 'move' || locked || panel.open || view !== 'game') return;
+  if (paused || phase !== 'move' || locked || panel.open || view !== 'game') return;
   locked = true;
   activity++;
   clearCount();
@@ -172,6 +202,8 @@ function move(which, from) {
   const duration = reduced.matches ? 95 : activeWorld().duration;
   const initial = jump ? center($('.jumper')) : null;
   moves++;
+  prefs.played[saveKey()].moves = moves;
+  save();
   act.disabled = true;
   if (jump) animateJump(initial, duration);
   else if (subtract()) removePiece(which, duration);

@@ -2,6 +2,14 @@
 
 // Sound is generated locally. A short lookahead keeps the music in time between frames.
 const sound = (() => {
+  function preference(key) {
+    try { return localStorage.getItem('ski-stars.' + key) !== 'false'; }
+    catch { return true; }
+  }
+  function remember(key, value) {
+    try { localStorage.setItem('ski-stars.' + key, String(value)); }
+    catch { /* The in-memory switches still work. */ }
+  }
   let ac, master, fxBus, musicBus, noise, edge, slush, grain, low, windFilter, gritFilter;
   let menuBus,
     musicBox,
@@ -10,9 +18,11 @@ const sound = (() => {
     menuDue = 0;
   let beat = 0,
     due = 0,
-    enabled = true,
-    songs = true,
+    enabled = preference('sound'),
+    songs = preference('music'),
     rolling = false;
+  $('sound').classList.toggle('off', !enabled);
+  $('sound').setAttribute('aria-pressed', String(enabled));
   function gain(node, value = 1) {
     const g = ac.createGain();
     g.gain.value = value;
@@ -36,6 +46,7 @@ const sound = (() => {
     a.start(0, Math.random() * 2.13);
   }
   function init() {
+    if (document.hidden) return;
     if (ac) {
       if (ac.state === 'suspended' || ac.state === 'interrupted') ac.resume().catch(() => {});
       return;
@@ -295,6 +306,10 @@ const sound = (() => {
   }
   return {
     init,
+    sleep() {
+      menu(false);
+      if (ac) ac.suspend().catch(() => {});
+    },
     menu,
     tick,
     roll,
@@ -303,6 +318,7 @@ const sound = (() => {
       // When autoplay is blocked, the first tap on the note starts the tune.
       if (song && menuOpen) {
         songs = !songs || ac?.state !== 'running';
+        remember('music', songs);
         menu(true);
         return;
       }
@@ -311,6 +327,7 @@ const sound = (() => {
       else enabled = !enabled;
       let flag = song ? songs : enabled,
         id = song ? 'music' : 'sound';
+      remember(id, flag);
       $(id).classList.toggle('off', !flag);
       $(id).setAttribute('aria-pressed', String(flag));
       if (!ac) return;

@@ -106,3 +106,38 @@ test('an invalid or obsolete board is dropped without losing tickets', () => {
     assert.equal(restore().tickets, index);
   }
 });
+
+test('a replay resumes without replacing the next ticket board or earning an extra ticket', () => {
+  const save = journey.restore({ tickets: 11, lang: 'pl', sound: false });
+  for (const index of [11, 1, 0]) {
+    const level = tracks.levels[index];
+    const pieces = journey.blank(level);
+    const hint = tracks.hint(pieces, level);
+    pieces[hint.id] = hint.piece;
+    journey.remember(save, index, pieces);
+  }
+  const restored = journey.restore(JSON.parse(JSON.stringify(save)));
+  assert.equal(restored.replay.index, 0);
+  assert.deepEqual(restored.replay.pieces, Array.from(save.replay.pieces));
+  assert.equal(journey.complete(restored, 0), false);
+  assert.equal(restored.tickets, 11);
+  assert.equal(restored.replay, undefined);
+  assert.equal(restored.board.index, 11);
+  assert.deepEqual(restored.board.pieces, Array.from(save.board.pieces));
+});
+
+test('corrupted replay data cannot unlock levels or discard a good puzzle', () => {
+  const pieces = journey.blank(tracks.levels[3]);
+  const board = { index: 3, pieces };
+  for (const index of [null, '1', -1, 1.5, 3, 5, 500]) {
+    const replay = { index, pieces };
+    const save = journey.restore({ tickets: 3, board, replay });
+    assert.equal(save.replay, undefined);
+    assert.equal(save.board, board);
+  }
+  for (const cells of [null, {}, Array(9), [15, 3, 3], [NaN]]) {
+    const save = journey.restore({ tickets: 3, board, replay: { index: 0, pieces: cells } });
+    assert.equal(save.replay, undefined);
+    assert.equal(save.board, board);
+  }
+});

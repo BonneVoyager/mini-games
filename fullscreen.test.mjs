@@ -62,9 +62,9 @@ test('one fullscreen request spans all local games and returns to the selected c
     assert.ok(intercepted && menu.hidden && fullscreen.hidden);
     assert.equal(body.frame.src, link.href);
     assert.equal(body.frame.name, 'mini-games');
-    assert.equal(games.className, link.href.split('/')[0]);
-    window.message({ source: {}, data: { gameMenu: true } });
-    assert.ok(games.hidden);
+    assert.ok(!games.hidden);
+    window.message({ source: {}, data: { gameMenu: false } });
+    assert.ok(!games.hidden);
     for (const gameMenu of [true, false, true]) {
       window.message({ source: body.frame.contentWindow, data: { gameMenu } });
       assert.equal(games.hidden, !gameMenu);
@@ -77,6 +77,20 @@ test('one fullscreen request spans all local games and returns to the selected c
   await fullscreen.onclick();
   assert.equal(fullscreen.title, 'Full screen');
   assert.deepEqual(calls, ['hide']);
+});
+
+test('a stalled or missing game can be left before it sends its first menu message', async () => {
+  const { links, menu, games, fullscreen, body, window } = picker();
+  await fullscreen.onclick();
+  links[0].onclick({ preventDefault() {} });
+  const stalled = body.frame;
+  assert.ok(!games.hidden);
+  games.onclick();
+  assert.ok(!menu.hidden && games.hidden && links[0].focused);
+  links[1].onclick({ preventDefault() {} });
+  stalled.onload({ target: stalled });
+  window.message({ source: stalled.contentWindow, data: { gameMenu: false } });
+  assert.ok(!games.hidden);
 });
 
 test('Klarowanki stays a direct web link even in fullscreen', async () => {

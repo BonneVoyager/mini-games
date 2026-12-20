@@ -63,6 +63,8 @@ function backdrop(can, level, home) {
       ])
         ellipse(x + a * R, y + b * R, R * size, R * size, '#ebeaff');
     }
+    // On the slope, let the clouds and peaks pass in front of the balloons.
+    if (valley && !home) distantBalloons(g, w, base, t, turn);
     const tint = evening ? '#ffdddd' : valley ? '#fff2bd' : '#f3ffff';
     for (const cloud of clouds) {
       const { size: s, y: b } = cloud;
@@ -88,7 +90,7 @@ function backdrop(can, level, home) {
   if (can !== sky || (home && mode !== 'finish')) {
     paintAir(0, 0);
     mountains(g, w, base, level, r);
-    if (valley) balloons(g, w, base, 0, 0, w > h);
+    if (valley) coverBalloons(g, w, base, 0, w > h, true);
     return;
   }
 
@@ -111,10 +113,7 @@ function backdrop(can, level, home) {
     const turn = pad * sin(camera.rotation.y) * min(1, t);
     paintAir(t, turn);
     g.drawImage(ridge, turn - pad, top);
-    if (valley) {
-      const progress = home || reducedSkyMotion.matches ? 0.5 : clamp(run.travel / run.level.length);
-      balloons(g, w, base, t, turn, w > h, progress);
-    }
+    if (valley && home) coverBalloons(g, w, base, t, w > h, false);
   };
   animateSky();
 }
@@ -318,15 +317,25 @@ function shootingStar(g, w, base, t) {
   g.fillRect(x - r, y - r, r * 2, r * 2);
 }
 
-function balloons(g, w, base, t, turn, wide, progress) {
+function distantBalloons(g, w, base, t, turn) {
   const scale = min(base, w * 0.33);
-  const preview = progress === undefined;
-  // Leave the score and progress bar clear as the balloons drift past.
+  const wind = w * 0.0014 * t + 0.32 * turn;
+  const y = max(base * 0.41, tall ? 78 * D : 0);
+  g.save();
+  g.globalAlpha = 0.68;
+  balloon(g, (tall ? 0.277 : 0.218) * w + wind, y + base * 0.03 * sin(t * 0.23), scale * 0.073,
+    '#cd6473', '#ffcf91', 0.027 * sin(t * 0.39), 0);
+  balloon(g, 0.76 * w + wind * 0.76, y + base * (0.07 + 0.024 * cos(t * 0.19)), scale * 0.053,
+    '#9770ac', '#ffe1c1', 0.024 * cos(t * 0.34), 0);
+  g.restore();
+}
+
+function coverBalloons(g, w, base, t, wide, preview) {
+  const scale = min(base, w * 0.33);
   const low = !wide && base < 280 * D;
-  const wind = preview ? 0 : (progress - 0.5) * (wide ? 0.44 : 1);
   function drift(x, y, size, speed, phase, dark, light) {
     const breeze = t * speed + phase;
-    const dx = w * (size * wind + 0.016 * sin(breeze)) + 0.86 * turn;
+    const dx = w * 0.016 * sin(breeze);
     const dy = base * (0.064 * sin(breeze * 2.28) + 0.018 * sin(t * 0.82 + phase));
     const tilt = 0.064 * sin(breeze * 2.7 + 1.3) + 0.018 * sin(t * 1.68);
     const flame = pow(max(0, cos(breeze * 2.28 + 1.2)), 6);

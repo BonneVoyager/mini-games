@@ -96,7 +96,10 @@ const Dolls = (() => {
       const image = new Image();
       const ready = new Promise((resolve, reject) => {
         image.onload = () => resolve(image);
-        image.onerror = reject;
+        image.onerror = () => {
+          images.delete(url);
+          reject(new Error('Could not load a picture'));
+        };
       });
       image.src = url;
       images.set(url, ready);

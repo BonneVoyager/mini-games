@@ -168,10 +168,8 @@ const creative = (() => {
     if (cells) return;
     try {
       const data = JSON.parse(localStorage.getItem(key));
-      if (rules.valid(data.cells)) {
-        cells = data.cells;
-        color = colors.includes(data.color) ? data.color : 'red';
-      }
+      if (rules.valid(data?.cells)) cells = data.cells;
+      if (colors.includes(data?.color)) color = data.color;
     } catch {}
     cells ??= rules.starter();
   }
@@ -605,6 +603,7 @@ const creative = (() => {
       img.onload = () => {
         if (active) rebuild();
       };
+      img.onerror = () => recoverIcon(img);
       art[name] = img;
     }
     railway.icon(section.querySelector('[data-toy=rail] canvas'), 'curve');
@@ -674,6 +673,16 @@ const creative = (() => {
     colorButton();
     window.addEventListener('keydown', keys);
     window.addEventListener('blur', cancelDrag);
+    resume();
+  }
+  function pause() {
+    if (!active) return;
+    cancelDrag();
+    cancelAnimationFrame(frameId);
+  }
+  function resume() {
+    previousTime = performance.now();
+    chug = previousTime + 380;
     frameId = requestAnimationFrame(draw);
   }
   function close() {
@@ -690,6 +699,8 @@ const creative = (() => {
   return {
     open,
     close,
+    pause,
+    resume,
     layout,
     get active() {
       return active;

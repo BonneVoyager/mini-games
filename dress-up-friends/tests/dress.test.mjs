@@ -152,6 +152,21 @@ test('all 12 scenes and 3 poses round-trip in the album and keep the original cl
   for (const saved of restored.album) assert.deepEqual([...saved.look], [...initial]);
 });
 
+test('returning to a friend restores their own category and chosen pose, including pose zero', () => {
+  const data = Dress.restore(null);
+  data.friend = 2;
+  data.tabs = [5, 0, 3, 4];
+  data.poses = [0, 2, -1, 1];
+  const saved = Dress.restore(JSON.parse(JSON.stringify(data)));
+  assert.equal(saved.friend, 2);
+  assert.deepEqual([...saved.tabs], data.tabs);
+  assert.deepEqual([...saved.poses], data.poses);
+  const damaged = Dress.restore({ friend: 19, tabs: [-1, 1.2, 6, 4], poses: [0, '1', 3, 1] });
+  assert.equal(damaged.friend, -1);
+  assert.deepEqual([...damaged.tabs], [1, 1, 1, 4]);
+  assert.deepEqual([...damaged.poses], [0, -1, -1, 1]);
+});
+
 test('damaged saves cannot discard valid items or index nonexistent art', () => {
   const state = Dress.restore({
     looks: [[5, 6, null, 2, -2], 'oops'], lang: 'zz', place: -1,
