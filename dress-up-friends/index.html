@@ -59,7 +59,10 @@
 
     <header>
       <button id="back" class="round" data-label="back" hidden><svg><use href="#i-back"/></svg></button>
-      <button id="language" class="round" data-label="language">PL</button>
+      <div id="language" role="group" data-label="language">
+        <button lang="en" aria-label="English" title="English">EN</button>
+        <button lang="pl" aria-label="Polski" title="Polski">PL</button>
+      </div>
       <button id="sound" class="round" data-label="sound"><svg><use href="#i-sound"/></svg></button>
       <button id="album" class="round" data-label="album" hidden><svg><use href="#i-album"/></svg></button>
     </header>

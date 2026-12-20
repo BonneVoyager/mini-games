@@ -20,7 +20,6 @@ const paths = {
   star: 'M10.6 2Q12 -1 13.4 2L16 7.3 22 8.2Q24 8.5 22.8 10.5L18.3 15 19.3 21.3Q19.6 23.6 17.3 22.4L12 19.5 6.7 22.4Q4.4 23.6 4.7 21.3L5.7 15 1.2 10.5Q0 8.5 2 8.2L8 7.3Z',
   close:
     'M3 6Q2 5 3 4L4 3Q5 2 6 3L12 9 18 3Q19 2 20 3L21 4Q22 5 21 6L15 12 21 18Q22 19 21 20L20 21Q19 22 18 21L12 15 6 21Q5 22 4 21L3 20Q2 19 3 18L9 12Z',
-  check: 'M2 13Q1 12 2 11L4 9Q5 8 6 9L10 13 18 4Q19 3 20 4L22 6Q23 7 22 8L11 20Q10 21 9 20Z',
   plus: 'M10 2H14V10H22V14H14V22H10V14H2V10H10Z',
   minus: 'M2 10H22V14H2Z',
   grid: 'M2 2H10V10H2ZM14 2H22V10H14ZM2 14H10V22H2ZM14 14H22V22H14Z'
@@ -124,7 +123,7 @@ function topbar() {
     '</div>' +
     (game ? '<div id="progress"></div>' : '') +
     '<div>' +
-    repeat +
+    (home ? languageButtons('language') : repeat) +
     clip('settings', words.settings, 'gear') +
     (home ? clip('music', words.music, 'music', prefs.music ? '' : 'muted') : '') +
     '</div>';
@@ -134,6 +133,7 @@ function topbar() {
     $('#change').onclick = () => pick(world);
     progress();
   } else if (home) {
+    setupLanguage(nav);
     $('#music').setAttribute('aria-pressed', String(prefs.music));
     $('#music').onclick = () => {
       prefs.music = !prefs.music;
@@ -186,20 +186,20 @@ function homeScreen() {
       '"><button class="toy green" id="play">' +
       icon('play') +
       words.play +
-      '</button><div class="levels toy"></div></div>'
+      '</button><div class="levels"></div></div>'
   );
   $('#play').onclick = worldSelect;
   setupLevels(scene);
 }
 function setupLevels(root) {
   const group = root.querySelector('.levels');
-  group.setAttribute('aria-label', words.chooseLevel);
+  group.setAttribute('aria-label', words.difficulty);
   group.setAttribute('role', 'group');
   group.innerHTML = words.levels
     .map(
       (name, i) =>
         `<button data-level="${i + 1}" aria-pressed="${prefs.level === i + 1}" title="${words.levelHints[i]}">
-          <span>${icon('star').repeat(i + 1)}</span>${name}
+          <span aria-hidden="true">${icon('star').repeat(i + 1)}</span>${name}
         </button>`
     )
     .join('');
@@ -310,35 +310,17 @@ function pickTiles(i) {
   scene.querySelectorAll('.tile').forEach((b, k) => (b.onclick = () => start(k)));
   if (!panel.open) announce();
 }
-function languageButtons() {
-  const choices = [
-    ['en', 'English'],
-    ['pl', 'Polski']
-  ];
-  return (
-    '<div class="language" role="group" aria-label="' +
-    words.language +
-    '">' +
-    '<span>' +
-    words.language +
-    '</span>' +
-    choices
-      .map(
-        ([lang, name]) =>
-          '<button class="setting" lang="' +
-          lang +
-          '" data-lang="' +
-          lang +
-          '" aria-pressed="' +
-          (prefs.lang === lang) +
-          '">' +
-          (prefs.lang === lang ? icon('check') : '') +
-          name +
-          '</button>'
-      )
-      .join('') +
-    '</div>'
-  );
+function languageButtons(id) {
+  return `<div id="${id}" class="language" role="group" aria-label="${words.language}">
+    <button lang="en" data-lang="en" aria-label="English" title="English" aria-pressed="${prefs.lang === 'en'}">EN</button>
+    <button lang="pl" data-lang="pl" aria-label="Polski" title="Polski" aria-pressed="${prefs.lang === 'pl'}">PL</button>
+  </div>`;
+}
+
+function setupLanguage(root) {
+  for (const button of root.querySelectorAll('[data-lang]')) {
+    button.onclick = () => changeLanguage(button.dataset.lang);
+  }
 }
 
 function changeLanguage(lang) {
@@ -358,8 +340,9 @@ function changeLanguage(lang) {
     updateRoundText();
     position();
   }
-  options();
-  panel.querySelector('[data-lang="' + lang + '"]').focus({ preventScroll: true });
+  if (panel.open) options();
+  const controls = panel.open ? panel : nav;
+  controls.querySelector('[data-lang="' + lang + '"]').focus({ preventScroll: true });
   if (view === 'home') return audio.speak('play');
 
   // The dialog's close event can arrive after a new prompt has already started.
@@ -383,7 +366,7 @@ function options() {
     '">' +
     icon('close') +
     '</button></header><div class="body">' +
-    languageButtons() +
+    `<div class="language-row">${words.language}${languageButtons('panel-language')}</div>` +
     '<div class="levels"></div>' +
     [
       ['voice', words.voice, 'speaker'],
@@ -415,9 +398,7 @@ function options() {
   if (!panel.open) panel.showModal();
   notifyPicker();
   $('.close').onclick = () => panel.close();
-  panel.querySelectorAll('[data-lang]').forEach((button) => {
-    button.onclick = () => changeLanguage(button.dataset.lang);
-  });
+  setupLanguage(panel);
   panel.querySelectorAll('[data-pref]').forEach(
     (b) =>
       (b.onclick = () => {

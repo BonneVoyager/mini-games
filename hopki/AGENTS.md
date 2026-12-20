@@ -15,7 +15,7 @@ Each category has six activities, three difficulty levels and at least twelve bo
 
 `src/main.js` handles menus, difficulty, sound settings and the end of each round. Each category supplies a preview and a start function. Activities with timers return a cleanup function from start. Game, level and round numbers start at zero. Keep the current board playable when the screen rotates. Make every drag optional and allow retries without a timer or penalty.
 
-Polish is the default. The home screen language button displays the language it switches to. Keep menu labels in `src/labels.js` and activity-specific accessible labels in the corresponding game script. Pass the language to each activity independently of its game rules.
+Polish is the default. The home screen offers EN and PL beside sound and highlights the current language. The home and activity menus share one three-star difficulty selector. Hide both selectors during play. Keep menu labels in `src/labels.js` and activity-specific accessible labels in the corresponding game script. Pass the language to each activity independently of its game rules.
 
 Keep the prompts in `src/sound.js` in sync with `assets/audio/` for Polish and `assets/audio/en/` for English. Tap the title to replay the current prompt. Language, sound and difficulty settings persist when storage is available. `src/session.js` validates `hopki.progress`, which remembers the last activity and the next board per activity and difficulty. Partial moves stay in memory. Use the activity timer for delays so switching apps pauses play. The coloring page ends when the player chooses the check mark.
 

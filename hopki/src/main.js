@@ -11,7 +11,7 @@ const HopUI = (() => {
     undo: '<path d="M5 8h10a6 6 0 0 1 0 12h-5M8 3 3 8l5 5"/>',
     sound: '<path d="M15.5 8Q19 12 15.5 16M19 4Q26 12 19 20" stroke-width="2.1"/>',
     mute: '<path d="m16 9 6 6m-6 0 6-6" stroke-width="2.6"/>',
-    star: '<path fill="currentColor" stroke-width="2" d="m12 2 3.2 6.4 6.8 1-5 5 1.2 7L12 18l-6.2 3.4 1.2-7-5-5 6.8-1Z"/>',
+    star: '<path fill="currentColor" stroke="none" d="M10.6 2Q12 -1 13.4 2L16 7.3 22 8.2Q24 8.5 22.8 10.5L18.3 15 19.3 21.3Q19.6 23.6 17.3 22.4L12 19.5 6.7 22.4Q4.4 23.6 4.7 21.3L5.7 15 1.2 10.5Q0 8.5 2 8.2L8 7.3Z"/>',
   };
   function icon(name) {
     const speaker = name === 'mute' || name === 'sound'
@@ -36,11 +36,12 @@ const HopUI = (() => {
   const stage = byId('stage');
   const heading = byId('heading');
   const back = byId('back');
-  const languageButton = byId('language');
+  const languages = byId('language');
   const sound = byId('sound');
   const cards = home.querySelectorAll('button');
   const choices = menu.querySelector('.choices');
-  const levels = menu.querySelectorAll('.levels button');
+  const difficulty = main.querySelector('.levels');
+  const levels = difficulty.querySelectorAll('button');
   const timer = HopSession.timer();
   let category;
   let cleanup;
@@ -74,17 +75,14 @@ const HopUI = (() => {
     labels = HopLabels[language];
     HopSound.setLanguage(language);
     document.documentElement.lang = language;
-    const target = language === 'pl' ? 'en' : 'pl';
-    languageButton.lang = target;
-    languageButton.textContent = target.toUpperCase();
-    languageButton.title = target === 'en' ? 'Switch to English' : 'Przełącz na polski';
-    languageButton.setAttribute('aria-label', languageButton.title);
+    languages.setAttribute('aria-label', labels.language);
+    for (const button of languages.children) button.setAttribute('aria-pressed', button.lang === language);
     const picker = byId('game-picker');
     picker.title = labels.gamePicker;
     picker.setAttribute('aria-label', labels.gamePicker);
     back.setAttribute('aria-label', labels.back);
     home.setAttribute('aria-label', labels.choose);
-    menu.querySelector('.levels').setAttribute('aria-label', labels.difficulty);
+    difficulty.setAttribute('aria-label', labels.difficulty);
     cards.forEach((card, i) => { card.firstChild.textContent = labels.categories[i]; });
     levels.forEach((button, i) => {
       button.innerHTML = `<span aria-hidden="true">${HopUI.icon('star').repeat(i + 1)}</span>${labels.levels[i]}`;
@@ -110,7 +108,8 @@ const HopUI = (() => {
     });
     menu.hidden = name !== 'menu';
     stage.hidden = name !== 'play';
-    languageButton.hidden = home.hidden;
+    languages.hidden = home.hidden;
+    difficulty.hidden = !stage.hidden;
     back.hidden = !home.hidden;
     heading.hidden = !home.hidden;
     heading.replaceChildren();
@@ -228,11 +227,14 @@ const HopUI = (() => {
 
   back.innerHTML = HopUI.icon('back');
   back.onclick = goBack;
-  languageButton.onclick = () => {
-    language = languageButton.lang;
-    save('language', language);
-    showLanguage();
-  };
+  for (const button of languages.children) {
+    button.onclick = () => {
+      if (language === button.lang) return;
+      language = button.lang;
+      save('language', language);
+      showLanguage();
+    };
+  }
   document.addEventListener('keydown', event => {
     if (!main.inert && event.key === 'Escape') goBack();
   });
@@ -269,9 +271,11 @@ const HopUI = (() => {
       level = i;
       save('level', i);
       showLevels();
-      categories[category].games.forEach((id, j) => {
-        choices.children[j].querySelector('b').textContent = activityName(id);
-      });
+      if (!menu.hidden) {
+        categories[category].games.forEach((id, j) => {
+          choices.children[j].querySelector('b').textContent = activityName(id);
+        });
+      }
       HopSound.chime([523, 659, 784].slice(0, i + 1));
     };
   });

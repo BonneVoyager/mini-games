@@ -4,6 +4,7 @@
   const id = name => document.getElementById(name);
   const names = ['home', 'closet', 'scene'];
   const friends = [...id('friends').children];
+  const languages = id('language').querySelectorAll('button');
   // Display order is independent of the slots in saved looks and photos.
   const tabOrder = ['hair', 'hats', 'top', 'pants', 'shoes', 'bags'].map(key => Dress.parts.indexOf(key));
   const storageKey = 'dress-up-friends.v1';
@@ -39,8 +40,7 @@
     for (const element of document.querySelectorAll('[data-label]')) {
       label(element, labels[element.dataset.label]);
     }
-    id('language').textContent = state.lang === 'en' ? 'PL' : 'EN';
-    id('language').lang = state.lang === 'en' ? 'pl' : 'en';
+    for (const button of languages) button.setAttribute('aria-pressed', String(button.lang === state.lang));
     friends.forEach((button, i) => label(button, labels.friends[i]));
     id('sound').setAttribute('aria-pressed', String(state.sound));
     DressSound.set(state.sound, state.lang);
@@ -277,12 +277,15 @@
     };
   });
 
-  id('language').onclick = () => {
-    state.lang = state.lang === 'en' ? 'pl' : 'en';
-    translate();
-    save();
-    DressSound.play('home');
-  };
+  for (const button of languages) {
+    button.onclick = () => {
+      if (button.lang === state.lang) return;
+      state.lang = button.lang;
+      translate();
+      save();
+      DressSound.play('home');
+    };
+  }
   id('sound').onclick = () => {
     state.sound = !state.sound;
     translate();

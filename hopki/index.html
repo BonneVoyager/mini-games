@@ -26,7 +26,10 @@
     </div>
     <main>
       <header>
-        <button id="language" class="round" lang="en" aria-label="Switch to English">EN</button>
+        <div id="language" role="group" aria-label="Język">
+          <button lang="en" aria-label="English" title="English" aria-pressed="false">EN</button>
+          <button lang="pl" aria-label="Polski" title="Polski" aria-pressed="true">PL</button>
+        </div>
         <button id="back" class="round" aria-label="Wróć" hidden></button>
         <h1 id="heading" tabindex="-1" aria-live="polite"></h1>
         <button id="sound" class="round"></button>
@@ -51,12 +54,12 @@
       </section>
       <section id="menu" hidden>
         <div class="choices"></div>
-        <div class="levels" role="group" aria-label="Poziom trudności">
-          <button></button>
-          <button></button>
-          <button></button>
-        </div>
       </section>
+      <div class="levels" role="group" aria-label="Poziom trudności">
+        <button></button>
+        <button></button>
+        <button></button>
+      </div>
       <section id="stage" aria-describedby="instruction" hidden></section>
       <p class="sr" id="instruction"></p>
       <div id="burst" aria-hidden="true"></div>

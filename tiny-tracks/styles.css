@@ -521,6 +521,9 @@ button:not(:disabled):active {
   left: 60%;
   bottom: 11%;
 }
+#world, #world:not([hidden]) ~ #audio {
+  --round: clamp(46px, 8.5vmin, 78px);
+}
 #snow,
 #tickets,
 #language,
@@ -531,27 +534,25 @@ button:not(:disabled):active {
 }
 #language {
   display: flex;
-  right: calc(max(env(safe-area-inset-right), 2.7vmin) + var(--round) + 1.55vmin);
+  right: calc(max(env(safe-area-inset-right), 2.7vmin) + var(--round) + max(7px, 1.55vmin));
   height: var(--round);
-  padding: 0.32vmin;
-  background: linear-gradient(#fffdf1, #ffecbe);
-  border: 0.38vmin solid #fff9e6;
+  font-size: clamp(16px, 3.55vmin, 32px);
+  padding: clamp(3px, .5vmin, 5px);
   border-radius: 999px;
-  box-shadow:
-    0 0.59vmin #c58436,
-    0 0.85vmin 1.4vmin #61331166;
-  font-size: clamp(16px, 3.65vmin, 34px);
+  color: #05474a;
+  background: linear-gradient(#fffef4, #ffefce);
+  box-shadow: inset 0 0 0 2px #fff9e9, 0 .36vmin #dfb678, 0 .65vmin 1.15vmin #67340e42;
 }
 #language button {
-  width: max(42px, 1.15 * var(--round));
-  border-radius: 999px;
+  width: max(44px, 2.55em);
+  border-radius: inherit;
+  color: inherit;
+  line-height: 1;
   background: transparent;
 }
 #language button[aria-pressed='true'] {
-  background: linear-gradient(#179c92, #057570);
+  background: #05474a;
   color: white;
-  box-shadow: inset 0 -0.12em #055b59;
-  text-shadow: 0 0.08em #055b59;
 }
 #tickets {
   left: var(--edge);

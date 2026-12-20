@@ -10,7 +10,7 @@ Keep the playable files, including media, under 10 MB in total. Keep the bright,
 
 Pick a starting item, animal or place, or tap Surprise Me! Each addition and its matching subtraction use the same subject. The next pair introduces a new one automatically.
 
-Choose English or Polski in Settings to switch text and speech together. English is the default for new players and older saves. Keep the choice in `prefs.lang` and preserve the current exercise when switching.
+The home screen and Settings offer the same EN / PL and one-to-three-star difficulty controls. English is the default for new players and older saves. Keep the choice in `prefs.lang`. Switch text and speech together and preserve the current exercise when changing language.
 
 Tap the action button once per move. In Bunny’s Kitchen and Animal Adventures, children can also tap individual pieces. To add food, they can drag from Add onto the play area. In Magic Jumps, tap the highlighted pad. Choose one of three answers. A mistake triggers a recount and another try without losing progress.
 
