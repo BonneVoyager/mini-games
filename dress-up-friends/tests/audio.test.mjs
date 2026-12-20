@@ -47,11 +47,15 @@ function player(initialState = 'running') {
       return { name: names.get(Buffer.from(bytes).toString('base64')), duration: 60 };
     }
     createGain() {
-      return { connect() {}, gain: { value: 1, setValueAtTime() {}, cancelScheduledValues() {}, linearRampToValueAtTime() {} } };
+      return { connect() {}, gain: {
+        value: 1, cancelScheduledValues() {},
+        setValueAtTime(value) { this.value = value; },
+        linearRampToValueAtTime(value) { this.value = value; }
+      } };
     }
     createBufferSource() {
       return {
-        connect: node => node,
+        connect(node) { this.gain = node.gain; return node; },
         start(time, offset) { this.offset = offset; started.push(this); },
         stop() { this.stopped = true; }
       };
@@ -74,7 +78,7 @@ function player(initialState = 'running') {
 test('the picker welcomes once per language over a continuous theme, then resumes without repeating', async () => {
   const game = player();
   const { sound, settle, started } = game;
-  sound.menu(true);
+  sound.screen('home');
   assert.deepEqual(await settle(), ['fx/theme', 'en/welcome']);
   assert.equal(started[0].loop, true);
   game.context.currentTime = 65;
@@ -83,15 +87,14 @@ test('the picker welcomes once per language over a continuous theme, then resume
   assert.deepEqual(await settle(), ['fx/theme', 'en/welcome', 'fx/tap', 'pl/welcome']);
   assert.ok(!started[0].stopped);
   assert.ok(started[1].stopped);
-  sound.menu(false);
+  sound.screen('closet');
   assert.ok(started[0].stopped);
   assert.ok(started[3].stopped);
   sound.play('friend');
-  assert.deepEqual((await settle()).slice(4), ['fx/pick', 'pl/prompt']);
-  sound.stop();
+  assert.deepEqual((await settle()).slice(4), ['fx/wardrobe', 'fx/pick', 'pl/prompt']);
   game.context.currentTime = 72;
-  sound.menu(true);
-  assert.deepEqual((await settle()).slice(6), ['fx/theme']);
+  sound.screen('home');
+  assert.deepEqual((await settle()).slice(7), ['fx/theme']);
   assert.equal(started.at(-1).offset, 5);
 });
 
@@ -99,7 +102,7 @@ test('the theme respects mute, pending decodes, visibility and a required first 
   const game = player('suspended');
   const { sound, musicButton, settle, events, started } = game;
   sound.set(false, 'en');
-  sound.menu(true);
+  sound.screen('home');
   assert.ok(musicButton.hidden);
   assert.equal(game.context, undefined);
   sound.set(true, 'en');
@@ -109,9 +112,9 @@ test('the theme respects mute, pending decodes, visibility and a required first 
   game.context.state = 'running';
   game.context.onstatechange();
   assert.ok(musicButton.hidden);
-  sound.menu(false);
+  sound.screen('album');
   assert.deepEqual(await settle(), []);
-  sound.menu(true);
+  sound.screen('home');
   assert.deepEqual(await settle(), ['fx/theme', 'en/welcome']);
   events.hidden = true;
   events.visibilitychange();
@@ -127,15 +130,57 @@ test('a first tap on a friend skips the greeting until the picker is audible', a
   const game = player('suspended');
   const { sound, settle } = game;
   sound.set(true, 'pl');
-  sound.menu(true);
-  sound.menu(false);
+  sound.screen('home');
+  sound.screen('closet');
   sound.play('friend');
   game.context.state = 'running';
   game.context.onstatechange();
-  assert.deepEqual(await settle(), ['fx/pick', 'pl/prompt']);
-  sound.stop();
-  sound.menu(true);
-  assert.deepEqual((await settle()).slice(2), ['fx/theme', 'pl/welcome']);
+  assert.deepEqual(await settle(), ['fx/pick', 'fx/wardrobe', 'pl/prompt']);
+  sound.screen('home');
+  assert.deepEqual((await settle()).slice(3), ['fx/theme', 'pl/welcome']);
+});
+
+test('the wardrobe loop makes room for speech and resumes after the photo scene', async () => {
+  const game = player();
+  const { sound, settle, started } = game;
+  sound.screen('closet');
+  assert.deepEqual(await settle(), ['fx/wardrobe']);
+  const song = started[0];
+  assert.ok(song.loop);
+  assert.equal(song.offset, 0);
+  sound.play('part', 1);
+  assert.deepEqual(await settle(), ['fx/wardrobe', 'fx/tap', 'en/part1']);
+  assert.ok(song.gain.value > 0 && song.gain.value < 1);
+  started.at(-1).onended();
+  assert.equal(song.gain.value, 1);
+  game.context.currentTime = 17;
+  sound.screen('scene');
+  assert.ok(song.stopped);
+  sound.screen('album');
+  sound.screen('scene');
+  game.context.currentTime = 31;
+  sound.screen('closet');
+  assert.deepEqual((await settle()).slice(3), ['fx/wardrobe']);
+  assert.equal(started.at(-1).offset, 17);
+});
+
+test('leaving during decoding, muting and hiding cannot start extra wardrobe loops', async () => {
+  const { sound, settle, started, events } = player();
+  sound.screen('closet');
+  sound.screen('scene');
+  assert.deepEqual(await settle(), []);
+  sound.screen('closet');
+  sound.set(false, 'en');
+  assert.deepEqual(await settle(), []);
+  sound.set(true, 'en');
+  assert.deepEqual(await settle(), ['fx/wardrobe']);
+  events.hidden = true;
+  events.visibilitychange();
+  assert.ok(started[0].stopped);
+  events.hidden = false;
+  events.visibilitychange();
+  events.visibilitychange();
+  assert.deepEqual(await settle(), ['fx/wardrobe', 'fx/wardrobe']);
 });
 
 test('fast browsing speaks just the final choice and never interrupts a sentence', async () => {
@@ -182,12 +227,12 @@ test('muting cancels undecoded sounds and pending words, and hiding stops playba
 
 test('language changes discard old prompts and repeated shuffles share one strum', async () => {
   const { sound, settle } = player();
-  sound.menu(true);
+  sound.screen('home');
   sound.set(true, 'pl');
   sound.play('home');
   assert.deepEqual(await settle(), ['fx/theme', 'fx/tap', 'pl/welcome']);
-  sound.menu(false);
+  sound.screen('closet');
   sound.play('shuffle');
   sound.play('shuffle');
-  assert.deepEqual((await settle()).slice(3), ['fx/shuffle']);
+  assert.deepEqual((await settle()).slice(3), ['fx/wardrobe', 'fx/shuffle']);
 });

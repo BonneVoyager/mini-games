@@ -7,7 +7,8 @@ const DressSound = (() => {
   const next = {};
   const playMusic = document.getElementById('playMusic');
   let audio, timer, enabled = true, lang = 'en';
-  let onMenu = false, themePosition = 0;
+  const positions = { theme: 0, wardrobe: 0 };
+  let track = null;
   let lastTap = -Infinity;
   let pageHidden = false;
   const hidden = () => pageHidden || document.hidden;
@@ -19,12 +20,27 @@ const DressSound = (() => {
       if (!Context) return false;
       if (!audio) {
         audio = new Context();
-        audio.onstatechange = syncMenu;
+        audio.onstatechange = syncMusic;
       }
       if (audio.state === 'closed') return false;
       if (audio.state !== 'running') audio.resume().catch(() => {});
       return true;
     } catch { return false; }
+  }
+
+  function ramp(gain, target, seconds) {
+    const now = audio.currentTime;
+    const current = gain.value;
+    gain.cancelScheduledValues(now);
+    gain.setValueAtTime(current, now);
+    gain.linearRampToValueAtTime(target, now + seconds);
+  }
+
+  function balanceWardrobe() {
+    const song = channels.get('theme');
+    if (song?.name !== 'wardrobe' || !song.gain) return;
+    const speaking = channels.get('voice')?.source;
+    ramp(song.gain, speaking ? 0.65 : 1, speaking ? 0.12 : 0.52);
   }
 
   function fade(channel, seconds) {
@@ -33,15 +49,11 @@ const DressSound = (() => {
     if (!clip?.source) return;
     const now = audio.currentTime;
     if (channel === 'theme') {
-      themePosition = (themePosition + now - clip.startedAt) % clip.source.buffer.duration;
-      const current = clip.gain.value;
-      clip.gain.cancelScheduledValues(now);
-      clip.gain.setValueAtTime(current, now);
-    } else {
-      clip.gain.setValueAtTime(1, now);
+      positions[clip.name] = (positions[clip.name] + now - clip.startedAt) % clip.source.buffer.duration;
     }
-    clip.gain.linearRampToValueAtTime(0, now + seconds);
+    ramp(clip.gain, 0, seconds);
     clip.source.stop(now + seconds);
+    if (channel === 'voice') balanceWardrobe();
   }
 
   async function start(channel, bank, name) {
@@ -64,14 +76,17 @@ const DressSound = (() => {
       source.buffer = buffer;
       source.connect(gain).connect(audio.destination);
       source.onended = () => {
-        if (channels.get(channel) === clip) channels.delete(channel);
+        if (channels.get(channel) !== clip) return;
+        channels.delete(channel);
+        if (channel === 'voice') balanceWardrobe();
       };
       if (channel === 'theme') {
         source.loop = true;
         clip.startedAt = audio.currentTime;
         gain.gain.setValueAtTime(0, clip.startedAt);
-        gain.gain.linearRampToValueAtTime(1, clip.startedAt + 0.38);
-        source.start(clip.startedAt, themePosition);
+        const volume = name === 'wardrobe' && channels.get('voice')?.source ? 0.65 : 1;
+        gain.gain.linearRampToValueAtTime(volume, clip.startedAt + (name === 'wardrobe' ? 0.75 : 0.38));
+        source.start(clip.startedAt, positions[name]);
       } else {
         source.start();
         // A quick selection can cancel the greeting before decoding finishes.
@@ -79,6 +94,7 @@ const DressSound = (() => {
       }
       clip.source = source;
       clip.gain = gain.gain;
+      if (channel === 'voice') balanceWardrobe();
     } catch {
       // An unsupported audio format must never prevent play.
       buffers.delete(key);
@@ -86,12 +102,12 @@ const DressSound = (() => {
     }
   }
 
-  function syncMenu() {
-    const wanted = onMenu && enabled && !hidden();
-    playMusic.hidden = !wanted || audio?.state !== 'suspended';
+  function syncMusic() {
+    const wanted = track && enabled && !hidden();
+    playMusic.hidden = !wanted || track !== 'theme' || audio?.state !== 'suspended';
     if (wanted && audio?.state === 'running') {
-      start('theme', 'fx', 'theme');
-      if (!welcomed.has(lang)) say('welcome', 300);
+      start('theme', 'fx', track);
+      if (track === 'theme' && !welcomed.has(lang)) say('welcome', 300);
     } else {
       fade('theme', 0.32);
     }
@@ -102,11 +118,16 @@ const DressSound = (() => {
     fade('voice', 0.07);
   }
 
-  function menu(visible) {
-    if (onMenu && !visible) cancelSpeech();
-    onMenu = visible;
-    if (onMenu) unlock();
-    syncMenu();
+  function screen(view) {
+    const song = view === 'home' ? 'theme' : view === 'closet' ? 'wardrobe' : null;
+    if (track !== song) {
+      cancelSpeech();
+      fade('music', 0.18);
+      fade('theme', 0.32);
+      track = song;
+    }
+    if (track) unlock();
+    syncMusic();
   }
 
   function variant(name, count) {
@@ -185,19 +206,23 @@ const DressSound = (() => {
     else if (lang !== language) cancelSpeech();
     enabled = on;
     lang = language;
-    if (onMenu) menu(true);
+    if (track && on) unlock();
+    syncMusic();
   }
 
   // Some browsers wait for a tap inside the game before allowing audio.
-  // Handle clicks after navigation so picking a friend never starts the loop.
+  // Handle clicks after navigation so the right screen gets the music.
   document.addEventListener('click', () => {
-    if (onMenu && audio?.state === 'suspended') unlock();
+    if (track && audio?.state === 'suspended') unlock();
   });
   function syncVisibility() {
     if (hidden()) {
       stop();
       audio?.suspend?.().catch(() => {});
-    } else if (onMenu) menu(true);
+    } else if (track) {
+      unlock();
+      syncMusic();
+    }
   }
   document.addEventListener('visibilitychange', syncVisibility);
   window.addEventListener('pagehide', () => {
@@ -209,5 +234,5 @@ const DressSound = (() => {
     pageHidden = false;
     syncVisibility();
   });
-  return { set, play, stop, menu };
+  return { set, play, stop, screen };
 })();

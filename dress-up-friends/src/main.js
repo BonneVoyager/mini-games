@@ -180,7 +180,7 @@
   function go(to, focus) {
     drawing++;
     view = to;
-    DressSound.menu(to === 'home');
+    DressSound.screen(to);
     document.body.dataset.view = to;
     for (const name of names) id(name).hidden = to !== name;
     id('language').hidden = to !== 'home';
@@ -196,7 +196,6 @@
 
   function back() {
     if (view === 'home') return;
-    DressSound.stop();
     DressSound.play('tap');
     if (view === 'scene') go('closet', id('done'));
     else if (view === 'closet') go('home', friends[friend]);
@@ -238,7 +237,7 @@
     id('caption').textContent = newPhoto ? labels.saved : labels.album;
     id('counter').textContent = (page + 1) + ' / ' + album.length;
     if (!dialog.open) {
-      DressSound.menu(false);
+      DressSound.screen('album');
       if (embedded) window.parent.postMessage({ gameMenu: false }, '*');
       dialog.showModal();
     }
@@ -326,7 +325,7 @@
   id('newer').onclick = () => showPrint(page - 1);
   id('book').onclose = () => {
     releasePrint();
-    DressSound.menu(view === 'home');
+    DressSound.screen(view);
     if (embedded) window.parent.postMessage({ gameMenu: view === 'home' }, '*');
   };
   for (const dialog of document.querySelectorAll('dialog')) {
