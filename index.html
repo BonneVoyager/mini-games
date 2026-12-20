@@ -488,7 +488,12 @@
 
       for (const link of links) {
         link.onclick = event => {
-          if (!fullscreen() || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+          if (!fullscreen() || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+            // Mark this navigation only. Offline pages don't receive a referrer.
+            link.hash = 'from-picker';
+            setTimeout(() => { link.hash = ''; }, 0);
+            return;
+          }
           history.pushState({ game: link.getAttribute('href') }, '');
           event.preventDefault();
           showSelection();

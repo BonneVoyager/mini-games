@@ -17,9 +17,7 @@ function syncMenuMusic() {
 }
 
 function notifyPicker() {
-  if (window.name === 'mini-games') {
-    window.parent.postMessage({ gameMenu: !$('#welcome').hidden && !$('#panel').open }, '*');
-  }
+  showPickerLink(!$('#welcome').hidden && !$('#panel').open);
 }
 
 function showScene(id) {

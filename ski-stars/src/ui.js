@@ -41,7 +41,7 @@ function panels(to) {
     for (const item of [...coverStars, ...snowPieces]) item.visible = to !== 'closet';
   }
   mode = to;
-  if (window.name === 'mini-games') window.parent.postMessage({ gameMenu: to === 'menu' }, '*');
+  showPickerLink(to === 'menu');
   sound.menu((to === 'menu' || to === 'closet') && !document.hidden);
   for (const [id, show] of Object.entries({
     main: to === 'menu',
@@ -185,11 +185,11 @@ for (let id of ['left', 'right', 'jump']) {
   });
 }
 addEventListener('pointerdown', (e) => {
-  if (mode !== 'run' || e.button !== 0 || e.target.closest?.('button')) return;
+  if (mode !== 'run' || e.button !== 0 || e.target.closest?.('button, a')) return;
   mouseStart = { x: e.clientX, y: e.clientY, id: e.pointerId };
 });
 addEventListener('pointerup', (e) => {
-  if ((mode === 'menu' || mode === 'closet') && !e.target.closest?.('button')) sound.init();
+  if ((mode === 'menu' || mode === 'closet') && !e.target.closest?.('button, a')) sound.init();
   if (mode !== 'run' || !mouseStart || e.pointerId !== mouseStart.id) return;
   let dx = e.clientX - mouseStart.x,
     dy = e.clientY - mouseStart.y;
@@ -223,7 +223,7 @@ addEventListener('keydown', (e) => {
     $(id).classList.add('down');
     if (id === 'jump') jump();
     else steer(id === 'left' ? -1 : 1);
-  } else if ((k === 'Space' || k === 'Enter') && !e.target.closest?.('button')) {
+  } else if ((k === 'Space' || k === 'Enter') && !e.target.closest?.('button, a')) {
     e.preventDefault();
     sound.init();
     if (mode === 'menu') $('play').click();

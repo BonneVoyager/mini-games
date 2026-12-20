@@ -45,9 +45,60 @@ function picker({ supported = true, prefixed = false, denied = false } = {}) {
     document[element] = page;
     document[change]();
   };
-  runInNewContext(source, { document, window, history });
+  runInNewContext(source, { document, window, history, setTimeout });
   return { links, menu, games, fullscreen, calls, window, document, body };
 }
+
+function visit(game, hash = '', state = null) {
+  const link = { hidden: true };
+  const location = new URL(game);
+  location.hash = hash;
+  const history = {
+    state,
+    replaceState(value, _, url) { this.state = value; location.href = url; }
+  };
+  const document = {
+    addEventListener() {},
+    body: { classList: { add() {} } },
+    getElementById: id => id === 'game-picker' ? link : { querySelector: () => ({}), lang: '' }
+  };
+  const window = { addEventListener() {} };
+  const script = readFileSync(new URL('src/loading.js', game), 'utf8');
+  const show = runInNewContext(script + '\nshowPickerLink', {
+    window, document, history, location, AbortController, navigator: { language: 'en' }
+  });
+  return { link, show, location, history };
+}
+
+test('only picker launches and their reloads show the return link in each local game', async () => {
+  const root = new URL('./index.html', import.meta.url);
+  for (const link of picker().links) {
+    if (link.relList.contains('external')) continue;
+    const game = new URL(link.href, root);
+    const page = readFileSync(game, 'utf8');
+    const [button] = page.match(/<a\b[^>]*\bid="game-picker"[^>]*>/g) ?? [];
+    assert.ok(button, link.href);
+    assert.match(button, /aria-label="[^"]+"/);
+    const href = button.match(/href="([^"]+)"/)?.[1];
+    assert.equal(new URL(href, game).href, root.href, link.href);
+
+    link.onclick({});
+    const launch = visit(game, link.hash);
+    assert.equal(launch.link.hidden, false);
+    assert.equal(launch.location.href, game.href);
+    launch.show(false);
+    assert.equal(launch.link.hidden, true);
+    launch.show(true);
+    assert.equal(launch.link.hidden, false);
+    assert.equal(visit(game, '', launch.history.state).link.hidden, false);
+
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.equal(link.hash, '');
+    const direct = visit(launch.location);
+    direct.show(true);
+    assert.equal(direct.link.hidden, true);
+  }
+});
 
 test('one fullscreen request spans all local games and returns to the selected card', async () => {
   const { links, menu, games, fullscreen, calls, window, body } = picker();

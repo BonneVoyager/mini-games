@@ -8,7 +8,6 @@
   const tabOrder = ['hair', 'hats', 'top', 'pants', 'shoes', 'bags'].map(key => Dress.parts.indexOf(key));
   const storageKey = 'dress-up-friends.v1';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const embedded = window.name === 'mini-games' && window.parent !== window;
   let stored;
   try { stored = JSON.parse(localStorage.getItem(storageKey)); } catch { /* Start fresh. */ }
   const state = Dress.restore(stored, navigator.language?.slice(0, 2));
@@ -186,7 +185,7 @@
     id('language').hidden = to !== 'home';
     id('back').hidden = to === 'home';
     id('album').hidden = to !== 'home' || !album.length;
-    if (embedded) window.parent.postMessage({ gameMenu: to === 'home' }, '*');
+    showPickerLink(to === 'home');
     if (to === 'home') friends.forEach((button, i) => button.setAttribute('aria-current', String(i === friend)));
     if (to === 'closet') wardrobe();
     if (to === 'scene') scene();
@@ -238,7 +237,7 @@
     id('counter').textContent = (page + 1) + ' / ' + album.length;
     if (!dialog.open) {
       DressSound.screen('album');
-      if (embedded) window.parent.postMessage({ gameMenu: false }, '*');
+      showPickerLink(false);
       dialog.showModal();
     }
     let canvas;
@@ -326,7 +325,7 @@
   id('book').onclose = () => {
     releasePrint();
     DressSound.screen(view);
-    if (embedded) window.parent.postMessage({ gameMenu: view === 'home' }, '*');
+    showPickerLink(view === 'home');
   };
   for (const dialog of document.querySelectorAll('dialog')) {
     dialog.querySelector('.close').onclick = () => dialog.close();
@@ -372,7 +371,6 @@
   window.addEventListener('pagehide', () => pauseAnimation(true));
   window.addEventListener('pageshow', () => pauseAnimation(document.hidden));
 
-  document.body.classList.toggle('embedded', embedded);
   translate();
   go('home');
   const room = new Image();

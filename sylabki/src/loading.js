@@ -1,5 +1,21 @@
 'use strict';
 
+// Keep the return button tied to this visit, even across a reload.
+// Removing the launch marker keeps bookmarks and shared links standalone.
+const showPickerLink = (() => {
+  const embedded = window.name === 'mini-games' && window.parent !== window;
+  const launched = location.hash === '#from-picker';
+  if (!embedded && !launched && !history.state?.fromPicker) return () => {};
+  if (launched) {
+    history.replaceState({ ...history.state, fromPicker: true }, '', location.href.split('#')[0]);
+  }
+  document.body.classList.add('with-picker');
+  if (embedded) return visible => window.parent.postMessage({ gameMenu: visible }, '*');
+  const link = document.getElementById('game-picker');
+  link.hidden = false;
+  return visible => { link.hidden = !visible; };
+})();
+
 const startup = (() => {
   const screen = document.getElementById('loading');
   const status = screen.querySelector('[role="status"]');
@@ -9,7 +25,7 @@ const startup = (() => {
   function fail() {
     status.textContent = 'Nie udało się wczytać gry.';
     screen.classList.add('failed');
-    if (window.name === 'mini-games') window.parent.postMessage({ gameMenu: true }, '*');
+    showPickerLink(true);
   }
   window.addEventListener('error', event => {
     if (event.target instanceof HTMLScriptElement || event instanceof ErrorEvent) fail();

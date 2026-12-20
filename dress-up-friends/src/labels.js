@@ -98,6 +98,7 @@ const DressLabels = {
       'Autumn woods', 'Picnic', 'Music stage', 'Kite park', 'Pirate island', 'Moonlit camp'
     ],
     scenes: 'Choose a place',
+    gamePicker: 'Back to Mini Games',
     back: 'Back',
     sound: 'Sound',
     playMusic: 'Play music',
@@ -216,6 +217,7 @@ const DressLabels = {
       'Jesienny las', 'Piknik', 'Scena', 'Park z latawcem', 'Wyspa piratów', 'Noc pod namiotem'
     ],
     scenes: 'Wybierz miejsce',
+    gamePicker: 'Wróć do wyboru gier',
     back: 'Wróć',
     sound: 'Dźwięk',
     playMusic: 'Włącz muzykę',

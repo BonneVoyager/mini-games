@@ -108,7 +108,7 @@ header {
   font-size: clamp(18px, 4.5vmin, 44px);
   letter-spacing: -.03em;
 }
-.embedded #language {
+.with-picker #language {
   position: relative;
   top: calc(clamp(44px, 7vmin, 68px) + 2.5vmin);
 }
@@ -1423,6 +1423,26 @@ header {
   .cx-model .cx-paints { display: flex; visibility: hidden; }
   .cx-model .cx-eye { height: min(16cqw, 13cqh); }
 }
+
+/* The same return control as the fullscreen picker. */
+#game-picker {
+  --offset: clamp(10px, 2.4vmin, 26px);
+  position: fixed;
+  top: max(var(--offset), env(safe-area-inset-top));
+  left: max(var(--offset), env(safe-area-inset-left));
+  z-index: 25;
+  width: clamp(44px, 7vmin, 68px);
+  aspect-ratio: 1;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: linear-gradient(white 45%, #e1f3ff);
+  box-shadow: 0 3px #91c9ef, 0 6px 8px #00487c52;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+#game-picker svg { display: block; width: 57%; height: 100%; margin: auto; }
+#game-picker:active { transform: translateY(3px); box-shadow: 0 1px #91c9ef; }
+#game-picker:focus-visible { outline: 4px solid #153d77; outline-offset: 3px; }
 
 /* Keep the menu laid out for the first frame, but out of the tab order. */
 #loading ~ * { visibility: hidden; }

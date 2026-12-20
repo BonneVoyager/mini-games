@@ -157,7 +157,7 @@ function progress() {
   $('#progress').setAttribute('aria-label', words.progress(k, TOTAL));
 }
 function notifyPicker() {
-  if (window.name === 'mini-games') window.parent.postMessage({ gameMenu: view === 'home' && !panel.open }, '*');
+  showPickerLink(view === 'home' && !panel.open);
 }
 panel.addEventListener('close', notifyPicker);
 

@@ -42,8 +42,6 @@ const HopUI = (() => {
   const choices = menu.querySelector('.choices');
   const levels = menu.querySelectorAll('.levels button');
   const timer = HopSession.timer();
-  const embedded = window.name === 'mini-games' && window.parent !== window;
-  document.body.classList.toggle('embedded', embedded);
   let category;
   let cleanup;
   let promptId;
@@ -81,6 +79,9 @@ const HopUI = (() => {
     languageButton.textContent = target.toUpperCase();
     languageButton.title = target === 'en' ? 'Switch to English' : 'Przełącz na polski';
     languageButton.setAttribute('aria-label', languageButton.title);
+    const picker = byId('game-picker');
+    picker.title = labels.gamePicker;
+    picker.setAttribute('aria-label', labels.gamePicker);
     back.setAttribute('aria-label', labels.back);
     home.setAttribute('aria-label', labels.choose);
     menu.querySelector('.levels').setAttribute('aria-label', labels.difficulty);
@@ -103,7 +104,7 @@ const HopUI = (() => {
     byId('instruction').textContent = '';
     document.body.dataset.screen = name;
     home.hidden = name !== 'home';
-    if (embedded) window.parent.postMessage({ gameMenu: !home.hidden }, '*');
+    showPickerLink(!home.hidden);
     if (!home.hidden) cards.forEach((card, i) => {
       card.setAttribute('aria-current', String(categories[i].games.includes(progress.last)));
     });

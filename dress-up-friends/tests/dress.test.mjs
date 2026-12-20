@@ -15,7 +15,9 @@ test('the game works from its own folder and the launch scripts are in order', (
   const html = file('index.html');
   const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map(match => match[1]);
   assert.equal(scripts.at(-1), 'src/main.js');
-  const sources = [...html.matchAll(/(?:src|href)="([^"#]+)"/g)].map(match => match[1]);
+  // The optional link to Mini Games is navigation, independent of the game assets.
+  const game = html.replace(/<a id="game-picker"[^>]*>/, '');
+  const sources = [...game.matchAll(/(?:src|href)="([^"#]+)"/g)].map(match => match[1]);
   for (const asset of sources) {
     assert.ok(!asset.startsWith('/') && !asset.includes('..') && existsSync(path(asset)), asset);
   }

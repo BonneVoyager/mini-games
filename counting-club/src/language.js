@@ -5,6 +5,7 @@ const translations = {
     title: 'Counting Club',
     controls: 'Game controls',
     home: 'Home',
+    gamePicker: 'Back to Mini Games',
     back: 'Back',
     change: 'Choose again',
     repeat: 'Hear again',
@@ -50,6 +51,7 @@ const translations = {
     title: 'Klub Liczenia',
     controls: 'Sterowanie grą',
     home: 'Strona główna',
+    gamePicker: 'Wróć do wyboru gier',
     back: 'Wróć',
     change: 'Wybierz ponownie',
     repeat: 'Posłuchaj jeszcze raz',
@@ -99,5 +101,8 @@ function applyLanguage() {
   words = translations[prefs.lang];
   document.documentElement.lang = prefs.lang;
   document.title = words.title;
+  const picker = $('#game-picker');
+  picker.title = words.gamePicker;
+  picker.setAttribute('aria-label', words.gamePicker);
   nav.setAttribute('aria-label', words.controls);
 }

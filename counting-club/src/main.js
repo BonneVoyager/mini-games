@@ -18,7 +18,7 @@ document.addEventListener('keydown', (e) => {
     else if (view !== 'home') $('#back').click();
     return;
   }
-  if ((key === 'Enter' || key === ' ') && e.target.closest('button')) return;
+  if ((key === 'Enter' || key === ' ') && e.target.closest('button, a')) return;
   if (view === 'home' && (key === 'Enter' || key === ' ')) {
     $('#play').click();
     e.preventDefault();

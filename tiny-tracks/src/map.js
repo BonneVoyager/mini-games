@@ -4,7 +4,7 @@ const worldMap = (() => {
   const page = document.getElementById('world');
   const dialog = document.getElementById('routes');
   function notifyPicker() {
-    if (window.name === 'mini-games') window.parent.postMessage({ gameMenu: !page.hidden && !dialog.open }, '*');
+    showPickerLink(!page.hidden && !dialog.open);
   }
   const express = document.getElementById('express');
   const stops = ['clover', 'bay', 'autumn', 'snow'].map((id) => document.getElementById(id));

@@ -472,7 +472,6 @@ function layout() {
   describeCells();
 }
 function init() {
-  $('world').classList.toggle('embedded', window.name === 'mini-games' && window.parent !== window);
   languagePicker(() => {
     persist();
     openMap();
